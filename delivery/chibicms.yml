@@ -1,0 +1,32 @@
+name: Chibi CMS publish
+on:
+  workflow_dispatch:
+    inputs:
+      attempt:
+        type: string
+        required: true
+permissions:
+  id-token: write
+  contents: read
+concurrency:
+  group: chibicms-${{ inputs.attempt }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@v2
+        id: app
+        with:
+          app-id: ${{ vars.CHIBI_APP_ID }}
+          private-key: ${{ secrets.CHIBI_APP_KEY }}
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app.outputs.token }}
+      - uses: jdx/mise-action@v2
+      - name: 公開処理
+        env:
+          CMS_ORIGIN: ${{ vars.CMS_ORIGIN }}
+          ATTEMPT: ${{ inputs.attempt }}
+          QIITA_TOKEN: ${{ secrets.QIITA_TOKEN }}
+        run: mise exec -- bun scripts/chibicms-deliver.mjs

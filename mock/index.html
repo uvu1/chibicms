@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chibi CMS — 記事管理</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="mascot" aria-hidden="true">▘</span>Chibi CMS</div><span class="repo">⌘ &nbsp; uvu1 / articles</span><span class="user"><b>u</b>uvu1</span></div></header>
+<main class="wrap">
+<section id="library">
+<div class="heading"><div><div class="eyebrow">WORKSPACE</div><h1>記事ワークスペース</h1></div><button class="primary" id="create">＋ 新規記事</button></div>
+<div class="feature"><div class="feature-copy"><div class="eyebrow lime">✎ &nbsp; 最近編集した記事</div><h2 id="featuredTitle"></h2><div class="feature-meta" id="featuredMeta"></div><button class="resume" id="resume">執筆を再開</button></div><canvas id="desk" width="236" height="104" aria-hidden="true"></canvas></div>
+<section class="library"><div class="section-head"><h2>記事一覧 <small id="count"></small></h2><label class="search">⌕ <input id="query" type="search" placeholder="記事を検索" aria-label="記事を検索"></label></div><div class="tabs" id="filters"></div><div class="table"><div class="row labels"><span>記事名</span><span>ステータス</span><span>掲載先</span><span>最終更新</span></div><div id="rows"></div></div></section>
+</section>
+<section id="editor" hidden><button id="back" class="plain">‹ 記事一覧</button><div class="heading"><div><div class="eyebrow">EDITOR</div><h1>記事を編集</h1></div><div class="actions"><button id="save">下書き保存</button><button class="primary" id="publish">公開設定</button></div></div><div class="paper"><label>タイトル<input id="title"></label><div class="tabs"><button id="editTab">Markdown</button><button id="viewTab">プレビュー</button></div><textarea id="body" aria-label="Markdown 本文"></textarea><article id="preview" hidden></article></div></section>
+</main>
+<dialog id="release"><form method="dialog"><div class="dialog-head"><h2>公開設定</h2><button aria-label="閉じる">×</button></div><p>今回反映する投稿先を選択してください。</p><div id="dest"></div><label id="scopeLabel" hidden>Qiita の公開範囲<select id="scope"><option>全体公開</option><option>限定共有</option></select></label><p class="note">モックのため、結果はこのブラウザに保存します。</p><button id="confirm" type="button" class="primary">選択した投稿先に反映</button></form></dialog>
+<div id="toast" role="status"></div>
+</body></html>

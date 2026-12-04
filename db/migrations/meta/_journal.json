@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796302306919,
+      "tag": "20261203125146_third_midnight",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796302592715,
+      "tag": "20261203125632_romantic_exiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796302622130,
+      "tag": "20261203125702_kind_magik",
+      "breakpoints": true
+    }
+  ]
+}

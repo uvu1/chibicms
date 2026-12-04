@@ -1,0 +1,83 @@
+--- a/.github/workflows/check.yml
++++ b/.github/workflows/check.yml
+@@ -8,3 +8,5 @@
+ jobs:
+   check:
+     uses: ./.github/workflows/ci.yml
++    secrets:
++      articles_read_token: ${{ secrets.ARTICLES_READ_TOKEN }}
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -1,6 +1,9 @@
+ name: CI
+ on:
+   workflow_call:
++    secrets:
++      articles_read_token:
++        required: true
+ permissions:
+   contents: read
+ jobs:
+@@ -9,6 +12,16 @@
+     steps:
+       - uses: actions/checkout@v6
+         with:
+-          submodules: recursive
++          persist-credentials: false
++      - id: articles
++        name: Read pinned article revision
++        run: echo "revision=$(git rev-parse HEAD:src/content/articles)" >> "$GITHUB_OUTPUT"
++      - uses: actions/checkout@v6
++        with:
++          repository: uvu1/articles
++          ref: ${{ steps.articles.outputs.revision }}
++          token: ${{ secrets.articles_read_token }}
++          path: src/content/articles
++          persist-credentials: false
+       - uses: ./.github/actions/setup
+       - uses: ./.github/actions/check-worker
+--- a/.github/workflows/deploy.yml
++++ b/.github/workflows/deploy.yml
+@@ -16,7 +16,15 @@
+       - uses: actions/checkout@v6
+         if: github.event_name == 'repository_dispatch'
+         with:
+-          submodules: recursive
++          persist-credentials: false
++      - uses: actions/checkout@v6
++        if: github.event_name == 'repository_dispatch'
++        with:
++          repository: uvu1/articles
++          ref: main
++          token: ${{ secrets.ARTICLES_READ_TOKEN }}
++          path: src/content/articles
++          persist-credentials: false
+       - name: Check publication event
+         id: plan
+         env:
+@@ -24,7 +32,6 @@
+           DISPATCH_EVENT: ${{ github.event.action }}
+         run: |
+           if [[ "$EVENT_NAME" == repository_dispatch ]]; then
+-            git submodule update --remote src/content/articles
+             expected=$(jq -er .articleUpdateEvent src/content/articles/publication.json)
+             [[ "$DISPATCH_EVENT" == "$expected" ]] || exit 0
+           fi
+@@ -41,9 +48,14 @@
+       - uses: actions/checkout@v6
+         with:
+           ref: main
+-          submodules: recursive
+-      - name: Sync the latest published articles
+-        run: git submodule update --remote src/content/articles
++          persist-credentials: false
++      - uses: actions/checkout@v6
++        with:
++          repository: uvu1/articles
++          ref: main
++          token: ${{ secrets.ARTICLES_READ_TOKEN }}
++          path: src/content/articles
++          persist-credentials: false
+       - uses: ./.github/actions/setup
+       - uses: ./.github/actions/check-worker
+       - name: Publish to the existing Worker

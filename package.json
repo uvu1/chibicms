@@ -1,0 +1,39 @@
+{
+  "name": "chibicms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "test": "node --test tests/*.test.ts",
+    "test:integration": "playwright test --project=integration",
+    "test:e2e": "playwright test --project=e2e",
+    "typecheck": "void prepare && tsc --noEmit"
+  },
+  "engines": {
+    "node": "^24.22.0 || >=26.12.0"
+  },
+  "dependencies": {
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@fontsource/space-grotesk": "5.3.0",
+    "@fontsource/zen-kaku-gothic-new": "5.3.1",
+    "@lezer/markdown": "^1.8.3",
+    "@ox-content/wasm": "^3.10.2",
+    "@playwright/test": "^1.65.2",
+    "@replit/codemirror-vim": "6.4.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@void/vue": "^1.13.0",
+    "better-auth": "^1.7.29",
+    "codemirror": "^6.0.2",
+    "dompurify": "^3.5.1",
+    "jose": "^6.2.19",
+    "typescript": "^6.0.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@^8.4.0",
+    "vite-plus": "^1.9.0",
+    "void": "^1.13.0",
+    "vue": "^3.5.47",
+    "yaml": "^2.9.1"
+  }
+}

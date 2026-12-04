@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "source": {
+    "name": "chibicms",
+    "preview_urls": true,
+    "workers_dev": true,
+    "routes": [
+      {
+        "pattern": "cms.uvu1.me",
+        "custom_domain": true
+      }
+    ]
+  },
+  "resolved": {
+    "name": "chibicms",
+    "preview_urls": true,
+    "workers_dev": true,
+    "routes": [
+      {
+        "pattern": "cms.uvu1.me",
+        "custom_domain": true
+      }
+    ],
+    "compatibility_date": "2026-03-24",
+    "account_id": "4d5686fa03af0ddaa470718d6a666c54",
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "chibicms-db",
+        "database_id": "2247edd2-d248-4a6b-86a5-ea61f62d8de1",
+        "migrations_dir": "./db/migrations"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "STORAGE",
+        "bucket_name": "chibicms-storage"
+      }
+    ]
+  },
+  "text": "{\n  \"name\": \"chibicms\",\n  \"preview_urls\": true,\n  \"workers_dev\": true,\n  \"routes\": [\n    {\n      \"pattern\": \"cms.uvu1.me\",\n      \"custom_domain\": true\n    }\n  ],\n  \"compatibility_date\": \"2026-03-24\",\n  \"account_id\": \"4d5686fa03af0ddaa470718d6a666c54\",\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"chibicms-db\",\n      \"database_id\": \"2247edd2-d248-4a6b-86a5-ea61f62d8de1\",\n      \"migrations_dir\": \"./db/migrations\"\n    }\n  ],\n  \"r2_buckets\": [\n    {\n      \"binding\": \"STORAGE\",\n      \"bucket_name\": \"chibicms-storage\"\n    }\n  ]\n}\n"
+}

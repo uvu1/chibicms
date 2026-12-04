@@ -1,0 +1,22 @@
+{
+  "extends": "./.void/tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node", "vite/client", "@cloudflare/workers-types"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": [
+    "middleware/**/*.ts",
+    "server/**/*.ts",
+    "shared/**/*.ts",
+    "db/schema.ts",
+    "crons/**/*.ts",
+    "routes/**/*.ts",
+    "*.ts"
+  ]
+}
