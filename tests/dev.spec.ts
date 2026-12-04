@@ -198,6 +198,12 @@ test("現地の日付と経過率が年明けに更新される", async ({ page 
 
 test("Google Calendar のイベントから参加記を保存して再開する", async ({ page }) => {
   const slug = "event-" + Date.now();
+  let resume!: () => void;
+  const pending = new Promise<void>((resolve) => { resume = resolve; });
+  await page.route("**/api/state", async (route) => {
+    await pending;
+    await route.continue();
+  });
   await page.route("**/api/calendar?*", (r) =>
     r.fulfill({
       json: {
@@ -210,6 +216,13 @@ test("Google Calendar のイベントから参加記を保存して再開する"
   );
   await page.clock.install({ time: new Date(2026, 11, 5, 12) });
   await page.goto("/");
+  try {
+    await expect(page.getByText("公開予約を読み込み中…")).toBeVisible();
+    await expect(page.getByText("技術交流会", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "参加記事を書く" })).toBeDisabled();
+  } finally {
+    resume();
+  }
   await page.getByRole("button", { name: "参加記事を書く" }).click();
   await expect(page.getByPlaceholder("記事のタイトル")).toHaveValue("技術交流会 参加記");
   await expect(page.getByRole("textbox", { name: "Markdown 本文" })).toContainText(

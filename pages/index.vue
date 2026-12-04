@@ -11,6 +11,7 @@ const MarkdownEditor = defineAsyncComponent(() => import("../components/Markdown
 const Preview = defineAsyncComponent(() => import("../components/Preview.vue"));
 const state = ref<any>({ articles: [], jobs: [], results: [], metrics: [], publications: [] });
 const ready = ref(false);
+const mounted = ref(false);
 const view = ref("home"),
   tab = ref("執筆"),
   search = ref(""),
@@ -351,6 +352,7 @@ function warnUnsaved(event: BeforeUnloadEvent) {
   if (dirty.value) event.preventDefault();
 }
 onMounted(() => {
+  mounted.value = true;
   window.addEventListener("beforeunload", warnUnsaved);
   action(refresh);
   timer = setInterval(() => {
@@ -450,9 +452,10 @@ function signIn() {
               ></i>
             </div>
           </section>
-          <div v-if="ready" class="calendar-column">
+          <div v-if="mounted" class="calendar-column">
             <DateProgress />
             <PublicationCalendar
+              :workspace-ready="ready"
               :entries="calendarEntries"
               :article-slugs="state.articles.map((a) => a.slug)"
               @report="writeReport"

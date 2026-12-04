@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { names, type Target } from "../shared/articles";
 import { eventDate, occursOn, type CalendarEvent } from "../shared/calendar";
 type Entry = { id: string; slug: string; title: string; due: number; targets: Target[] };
-const props = defineProps<{ entries: Entry[]; articleSlugs: string[] }>();
+const props = defineProps<{ entries: Entry[]; articleSlugs: string[]; workspaceReady: boolean }>();
 defineEmits<{ open: [slug: string]; report: [event: CalendarEvent] }>();
 const selected = ref(new Date());
 const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
@@ -109,7 +109,8 @@ function moveMonth(offset: number) {
     <div class="legend"><span>● 公開予約</span><span>● イベント</span></div>
     <div class="agenda" :key="selected.getTime()">
       <h3>{{ selected.getMonth() + 1 }}月{{ selected.getDate() }}日の公開予定</h3>
-      <p v-if="!entriesFor(selected).length">予約はありません。</p>
+      <p v-if="!workspaceReady">公開予約を読み込み中…</p>
+      <p v-else-if="!entriesFor(selected).length">予約はありません。</p>
       <button
         v-for="entry in entriesFor(selected)"
         :key="entry.id"
@@ -143,7 +144,7 @@ function moveMonth(offset: number) {
               time.format(eventDate(event.start, false))
         }}</span>
         <strong>{{ event.title }}</strong>
-        <button @click="$emit('report', event)">
+        <button :disabled="!workspaceReady" @click="$emit('report', event)">
           {{ articleSlugs.includes(event.slug) ? "参加記事を開く" : "参加記事を書く" }}
         </button>
       </div>
