@@ -85,40 +85,9 @@ h2 {
   letter-spacing: -0.075em;
 }
 .mascot {
-  position: relative;
   width: 33px;
   height: 30px;
-  background: var(--accent-soft);
-  clip-path: polygon(
-    0 24%,
-    13% 24%,
-    13% 0,
-    30% 0,
-    30% 13%,
-    70% 13%,
-    70% 0,
-    87% 0,
-    87% 24%,
-    100% 24%,
-    100% 80%,
-    87% 80%,
-    87% 100%,
-    13% 100%,
-    13% 80%,
-    0 80%
-  );
-}
-.mascot::after {
-  content: "";
-  position: absolute;
-  left: 8px;
-  top: 12px;
-  width: 4px;
-  height: 5px;
-  background: var(--ink);
-  box-shadow:
-    13px 0 var(--ink),
-    6px 7px var(--ink);
+  background: url("/favicon.svg") center / contain no-repeat;
 }
 .heading {
   justify-content: space-between;

@@ -1,6 +1,9 @@
 import { defineConfig } from "void/config";
 export default defineConfig({
-  head: { htmlAttrs: { lang: "ja" } },
+  head: {
+    htmlAttrs: { lang: "ja" },
+    link: [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
+  },
   cloudflare: {
     name: "chibicms",
     preview_urls: true,
