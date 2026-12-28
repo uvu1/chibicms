@@ -30,11 +30,6 @@ export default {
         status: 401,
         headers: { "Cache-Control": "no-store" },
       });
-    if (request.method === "PATCH" && path === "/api/entries/structured")
-      return Response.json(
-        { error: "既存記事は下書き一覧からソースを編集してください" },
-        { status: 409 },
-      );
     return pages.fetch(request, (promise) => ctx.waitUntil(promise));
   },
   async scheduled(event: ScheduledController, env: Record<string, string>) {

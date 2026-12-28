@@ -5,9 +5,29 @@
 ## 原稿と他リポジトリ
 
 - `uvu1/articles` の private 設定を確認。既存の `drafts`、`main`、`zenn-published` をそのまま使う。drafts にだけ `config/articles/.pages.yml` を `.pages.yml` として配置する変更を別 PR でレビュー。ブランチ全体を main にマージしない。GitHub の保護ルールでも Pages の通常編集から公開ブランチへの書き込みを防ぐ。
-- `articles/<slug>.md`（英小文字・数字・`_`・`-` の12〜50文字）を維持。既存記事は「下書き」の Raw コードエディタで Frontmatter 込みで開く。「記事作成」は新規の構造化フォーム。両方とも同じディレクトリ。保存後の再編集は前者から。パス変更・削除は無効。画像は `images/` 直下、英数字と `_.-` のファイル名（png/jpg/jpeg/webp/gif）。ローカル画像の引用は Markdown の `/images/…` とする。`qiita-meta/<slug>.json` は移動しない。
-- 調査時の drafts 全7件は 3.11.0 の Raw 更新リクエスト解析で入力と一致。一方、構造化パーサー→再出力では 5 件に差分、うち 2 件は本文先頭の空行も変わった。そこで構造化 PATCH は拒否した。再検証は `cms/` で `ARTICLES_DIR=/path/to/drafts/articles node --test tests/compat.test.mjs`。`STRICT_ROUNDTRIP=1` は構造化の差分も失敗扱いにする。これはブラウザ入力や GitHub 書き込み後の一致証明ではない。特に CRLF・末尾空白・コードフェンス・埋め込み・未知の YAML は、隔離コピーの保存差分を実機で確認し、意図しない変更があれば切替中止。
+- `articles/<slug>.md`（英小文字・数字・`_`・`-` の12〜50文字）を維持。下の一括変換後、新規・既存とも「下書き」の同じフォームで編集する。パス変更・削除は無効。画像は `images/` 直下、英数字と `_.-` のファイル名（png/jpg/jpeg/webp/gif）。ローカル画像の引用は Markdown の `/images/…` とする。`qiita-meta/<slug>.json` は移動しない。
 - articles の既定ブランチへ `delivery/chibicms.yml` → `.github/workflows/chibicms.yml`、`delivery/{chibicms-deliver.mjs,publisher.ts}` → `scripts/` を **セットで** 提案。Bun と固定 Qiita CLI が必要。`uvu1/uvu1.me` は Astro の siteSlug と既存通知、gitlink を確認。必要な場合のみ `delivery/site-private-articles.patch` をレビューし `ARTICLES_READ_TOKEN` を設定。Zenn の対象は zenn-published。main や Zenn の履歴に非公開素材を混ぜない。
+
+## 一括変換
+
+`drafts` から専用の作業ブランチを作成し、クリーンな非公開コピーで実施。`cms/` から以下を実行する。パッチには非公開原稿が含まれるため公開 PR や CI に添付しない。
+
+```sh
+repo=/absolute/path/to/private-articles-copy
+mkdir -p -m 700 .data
+patch="$PWD/.data/normalize.patch"
+mise exec -- npm run articles -- "$repo/articles" --patch "$patch"
+# 要変換 0 件ならパッチは作られない。以下の apply は省略。
+git -C "$repo" apply --check "$patch"
+git -C "$repo" apply "$patch"
+git -C "$repo" diff -- articles
+mise exec -- npm run articles -- "$repo/articles"
+cp ../config/articles/.pages.yml "$repo/.pages.yml"
+```
+
+最終チェックは未変換があれば終了コード 1。全件検証前に原稿を書き換えず、既存パッチも上書きしない。変換と設定を同じ drafts 宛て PR にまとめる。適用前に原稿が変更されたら最新のコピーで別名のパッチを再生成する。元に戻す場合はこの非公開 PR のコミットを revert し、旧設定と対応する Worker を組み合わせる。変換で Git blob SHA が変わるため、公開済み記事も未反映になる場合がある。公開ブランチへ一括反映しない。予約がある場合は実行時に変換版が使われるため先に確認する。
+
+調査時は YAML の単純再出力で 5 件、フォームの項目順と未管理キーのマージを含めると 7 件全件が変換対象。2 件は本文先頭の空行も 1 行減る。`article_slug`、`pin`、`published`、`draft` などフォーム外のキーは `merge: true` で存在と値を維持。未設定の boolean に false を追加しない。変換ツールはメタデータ値、本文（先頭空行 1 行の除去以外）、再保存の一致を検査する。YAML コメントや引用符は変化し得るので必ず diff を確認する。ブラウザ・実 GitHub 経由の保存差分と競合検出は別途ステージングで確認する。
 
 ## ステージング → 本番（別承認）
 

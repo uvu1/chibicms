@@ -10,6 +10,7 @@
     "build": "vite build",
     "preview": "wrangler dev --local -c dist/worker/wrangler.json",
     "test:e2e": "playwright test",
+    "articles": "node tools/articles.ts",
     "migrate": "pagescms migrate",
     "setup:github-app": "pagescms-setup-github-app",
     "migrate:2x": "pagescms-collaborators migrate-2x",

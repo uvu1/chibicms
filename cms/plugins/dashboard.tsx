@@ -118,7 +118,7 @@ export default function Dashboard({ accountId }: { accountId: string }) {
         <a className="underline" href={collection}>
           下書き一覧
         </a>{" "}
-        · <a href="/github/uvu1/articles/drafts/collection/compose/new">新規記事</a>
+        · <a href={`${collection}/new`}>新規記事</a>
       </h2>
       <button
         onClick={() => {

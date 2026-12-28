@@ -8,5 +8,5 @@
       "void/storage": ["./runtime.server.ts"], "void/schema-d1": ["./node_modules/drizzle-orm/sqlite-core"]
     }
   },
-  "include": ["*.ts", "plugins", "tests/*.ts"]
+  "include": ["*.ts", "plugins", "tests/*.ts", "tools/*.ts"]
 }

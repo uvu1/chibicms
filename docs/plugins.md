@@ -6,10 +6,10 @@
 - `plugins/server.ts` の `state/calendar/image/change` は `/api/plugins/chibi/` 配下、`owner=uvu1&repo=articles&branch=drafts` が必要。manager でのみ利用可。`change` は POST JSON、同一 Origin と `x-pagescms-account` が必要。`save` はイベント新規作成のみ。`state` は初回に公開情報を取り込むため、検証中は必ず使い捨て DB を使う。
 - `preview.tsx` は保存版を媒体変換後に Ox Content + DOMPurify で描画。外部サービスの埋め込みや CSS の完全再現ではない。`entry.tsx` は保存済みのファイル名からリンクを作る。分析は UTC、欠測は —、ランキングは取得分のみ。
 - `worker.ts` が全体の Access、外部経路、Cron を担当。`vite.config.ts` は公式 `pagescms/vite` を使い、共有コードの `void`、`void/db`、`void/storage`、`void/schema-d1` のみ Hono・Drizzle・R2 へ差し替える。型の対応は `tsconfig.json` と揃える。新しい Void API を使う場合は互換層を先に確認する。`import.meta.env.DEV` のローカルサンプルは本番ビルドに持ち込まない。
-- [Field API](https://pagescms.org/docs/extending/field-api/) は shared の定義と client の editor/view を登録する契約。文書全体の YAML 再出力を変更する API ではないため、既存記事には使わない。
+- [Field API](https://pagescms.org/docs/extending/field-api/) は shared の定義と client の editor/view を登録する契約。文書全体の YAML 再出力を変更する API ではないため使わず、事前変換と標準フィールドで新旧記事を統一する。`tools/articles.ts` はローカル専用で、3.11.0 の `entry-editor.ts` の通常フォーム（非ローカライズ、merge 有効）の変換順に従う。
 
 ## 更新手順
 
 1. [リリース](https://github.com/pages-cms/pages-cms/releases) と公式 Cloudflare テンプレートの依存・互換日を確認。`cms/` で `npm install -E pagescms@<版>`、React、Vite、Wrangler、Miniflare も対応版を選び lock をレビュー。
 2. `src/plugins/{server,client}.ts`、`src/server/routes/{entries,plugin-request}.ts`、`src/server/content/entry-editor.ts`、`src/shared/content-serialization.ts` と `pagescms/server-entry` の契約、スロット、URL、認証例外、`discover` と `authorize` の両方を再確認。公開 API 以外を参照する互換性テストも追従する。
-3. [開発・テスト](deployment.md)を実施。ビルドだけでなく workerd で起動する。D1 コピーに移行を試し、未認証・他人・管理者、Webhook、Raw の差分、画像、予約・再試行を確認。問題があればバージョンを戻す。Pages の D1 変更は Worker の巻き戻しだけでは戻らない。
+3. [開発・テスト](deployment.md)を実施。ビルドだけでなく workerd で起動する。D1 コピーに移行を試し、未認証・他人・管理者、Webhook、一括変換とフォーム再保存の差分、画像、予約・再試行を確認。問題があればバージョンを戻す。Pages の D1 変更は Worker の巻き戻しだけでは戻らない。

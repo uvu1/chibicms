@@ -12,14 +12,7 @@ content:
     type: collection
     path: articles
     subfolders: false
-    format: code
-    filename: '{primary}.md'
-    operations: false
-  - name: compose
-    label: 記事作成（既存記事は下書きから編集）
-    type: collection
-    path: articles
-    subfolders: false
+    format: yaml-frontmatter
     filename:
       template: 'article-{year}{month}{day}.md'
       field: create
@@ -34,7 +27,5 @@ content:
       - { name: emoji, label: 絵文字, type: string }
       - { name: type, label: 記事種別, type: select, options: { values: [tech, idea] } }
       - { name: siteSlug, label: サイトの既存URL識別子, type: string }
-      - { name: pin, label: 固定, type: boolean }
-      - { name: draft, label: 下書き属性, type: boolean }
-      - { name: published, label: Zenn 公開属性, type: boolean }
+      # pin/draft/published は未定義時の false 自動追加を避け、merge で原値を保持。
       - { name: body, label: 本文, type: code, options: { format: markdown } }

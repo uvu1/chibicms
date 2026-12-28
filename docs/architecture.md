@@ -15,8 +15,8 @@ POST /api/webhook/github → Pages の署名検証
 
 |旧機能|新しい担当|
 |---|---|
-|一覧・ソース編集・競合|Pages collection `articles`、Raw 更新と SHA。Neovim と同じ drafts。|
-|新規・Frontmatter・タグ|`compose` のフォーム。既存記事の YAML は Raw で直接編集。タイトル、タグ、slug 検索も dashboardTop に置く。|
+|一覧・記事編集・競合|Pages collection `articles` の構造化更新と SHA。Neovim と同じ drafts。|
+|新規・Frontmatter・タグ|既存記事も新規と同じフォーム。設定外のメタデータは `settings.content.merge` で保持。タイトル、タグ、slug 検索も dashboardTop に置く。|
 |画像|Pages 標準 Git media。`images/` 直下、参照は `/images/name.png`。公開配信のみ R2。|
 |本人認証|Access + Pocket ID の後に Pages 標準 GitHub ログイン。Pages の言語設定で日本語を選ぶ。|
 |カレンダー|dashboardTop、Google events.readonly、既存の JWT サービスアカウント処理。|

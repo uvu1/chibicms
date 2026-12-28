@@ -32,8 +32,6 @@ export default (() => ({
             };
           },
           async authorize({ operation, target }) {
-            if (operation === "entry.read" && target?.collection === "compose")
-              return { allowed: true, grant: { deniedOperations: ["entry.update"] } };
             const deny = { allowed: false, reason: "permission_denied" } as const;
             if (
               [
@@ -62,7 +60,7 @@ export default (() => ({
                 return deny;
               if (
                 operation === "entry.create" &&
-                (target?.collection !== "compose" ||
+                (target?.collection !== "articles" ||
                   (!file && !["", "articles"].includes(target?.path ?? "")))
               )
                 return deny;

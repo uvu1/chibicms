@@ -6,7 +6,7 @@
 
 [単一 Worker の設計と対応表](docs/architecture.md) · [開発・環境変数](docs/deployment.md) · [移行と復旧](docs/migration.md) · [プラグイン保守](docs/plugins.md)
 
-`cms/` は Pages CMS 3.11.0 をベースにした日本語 UI。Pocket ID + Cloudflare Access と Pages の標準ログインを併用する。既存記事は「下書き」で Markdown と Frontmatter を直接編集し、新規だけフォームを使う。カレンダーと媒体別公開はダッシュボードにある。設定例は [articles 用 .pages.yml](config/articles/.pages.yml)。**本番の切り替えや他 repo への反映は行っていない。**
+`cms/` は Pages CMS 3.11.0 をベースにした日本語 UI。Pocket ID + Cloudflare Access と Pages の標準ログインを併用する。[既存記事の一括変換](docs/migration.md#一括変換)後、新規・既存とも「下書き」の標準フォームでタイトル、タグ、Markdown 本文などを編集できる。カレンダーと媒体別公開はダッシュボードにある。設定例は [articles 用 .pages.yml](config/articles/.pages.yml)。**本番の切り替えや他 repo への反映は行っていない。**
 
 ```sh
 mise install

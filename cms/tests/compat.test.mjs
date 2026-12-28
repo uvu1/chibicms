@@ -1,12 +1,13 @@
 import { test } from "node:test";
-import { isDeepStrictEqual } from "node:util";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
-import { resolve } from "node:path";
-import { build } from "esbuild";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
 import { publicationPlan } from "../../delivery/publisher.ts";
 import { unpack } from "../../shared/articles.ts";
 import { participantDraft, includesDay } from "../plugins/tokyo.ts";
+import { formSave, migrate, normalize, schema } from "../tools/articles.ts";
 
 test("配信先は記事単位、公開ブランチだけに限定", () => {
   const item = { slug: "test-article-id", external: "legacy", source: "source" };
@@ -16,59 +17,62 @@ test("配信先は記事単位、公開ブランチだけに限定", () => {
   assert.throws(() => publicationPlan({ ...item, target: "drafts" }));
 });
 
-// Use the pinned release's real parser and deployment schema, not a YAML facsimile.
-const src = resolve("node_modules/pagescms/src");
-const bundle = await build({
-  stdin: {
-    contents: `export {validateConfigurationSource} from '#/shared/configuration-source'; export * from '#/shared/content-serialization'; export {parseEntryUpdate} from '#/shared/requests/entry-write'`,
-    resolveDir: process.cwd(),
-  },
-  alias: { "#": src, "#pagescms/deployment/client": src + "/deployment/default/client.ts" },
-  bundle: true,
-  platform: "node",
-  write: false,
-  format: "cjs",
+test("新規・既存とも標準フォームで本文とタグを編集", () => {
+  assert.equal(schema.path, "articles");
+  assert.equal(schema.fields.find((f) => f.name === "body").options.format, "markdown");
+  assert.equal(schema.fields.find((f) => f.name === "topics").list.max, 5);
+  assert.notEqual(schema.operations.create, false);
 });
-const mod = { exports: {} };
-const { createRequire } = await import("node:module");
-new Function("module", "exports", "require", bundle.outputFiles[0].text)(
-  mod,
-  mod.exports,
-  createRequire(import.meta.url),
-);
-const { validateConfigurationSource, parseContent, serializeContent } = mod.exports;
+const source = `---
+title: '記事'
+siteSlug: old
+article_slug: external
+topics: [ts]
+date: '2026-01-01'
+published: true
+qiita: {id: abc}
+---
 
-test("drafts 設定を Pages CMS のスキーマで検証", () => {
-  const yaml = readFileSync("../config/articles/.pages.yml", "utf8");
-  const { diagnostics, configuration } = validateConfigurationSource(yaml);
-  assert.deepEqual(diagnostics, []);
-  const raw = configuration.content.find((c) => c.name === "articles");
-  assert.equal(raw.fields, undefined);
-  assert.equal(raw.format, "code");
-});
-function raw(source) {
-  return mod.exports.parseEntryUpdate({
-    owner: "uvu1",
-    repo: "articles",
-    branch: "drafts",
-    name: "articles",
-    path: "articles/article-12345.md",
-    source,
-    sha: "rev",
-  }).source;
-}
-test("Raw 更新はコメント、CRLF、末尾空白、先頭空行を保持", () => {
-  const source = '---\r\ntitle: "日本語" # note\r\n---\r\n\r\n:::message\r\n本文  \r\n:::\r\n';
-  assert.equal(raw(source), source);
-});
-test("Zenn 記法、コード、画像、未知のメタデータを保持", () => {
-  const source =
-    "---\ntitle: 記事\nsiteSlug: old\ntopics: [ts]\nqiita: {id: abc}\n---\n:::message\n日本語  \n:::\n@[card](https://example.org)\n```md\n---\n```\n![](/images/a.png)\n";
-  const doc = parseContent(source);
-  doc.title = "更新";
-  const updated = unpack(serializeContent(doc, { originalSource: source }));
+:::message
+日本語\x20\x20
+:::
+@[card](https://example.org)
+\`\`\`md
+---
+\`\`\`
+![](/images/a.png)
+`;
+test("一括変換後の通常編集は指定フィールドだけを変更", () => {
   const before = unpack(source);
-  assert.deepEqual(updated, { ...before, meta: { ...before.meta, title: "更新" } });
+  const normalized = normalize(source);
+  assert.equal(formSave(normalized), normalized);
+  const body = before.body.slice(1) + "\n追記";
+  const saved = formSave(normalized, { title: "更新", topics: ["ts", "vue"], body });
+  assert.deepEqual(unpack(saved), {
+    meta: { ...before.meta, title: "更新", topics: ["ts", "vue"] },
+    body,
+  });
+  assert.equal(formSave(saved), saved);
+});
+test("全件検証後にだけパッチを出力し、適用後に差分が残らない", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "articles-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = join(root, "articles"),
+    file = join(dir, "sample-article.md"),
+    patch = join(root, "drafts.patch");
+  mkdirSync(dir);
+  writeFileSync(file, source);
+  const invalid = join(dir, "another-article.md");
+  writeFileSync(invalid, "invalid");
+  assert.throws(() => migrate(dir, patch));
+  assert.equal(existsSync(patch), false);
+  rmSync(invalid);
+  assert.deepEqual(migrate(dir, patch), { total: 1, changed: 1 });
+  assert.equal(readFileSync(file, "utf8"), source);
+  assert.throws(() => migrate(dir, patch), { code: "EEXIST" });
+  execFileSync("git", ["apply", patch], { cwd: root });
+  assert.equal(readFileSync(file, "utf8"), normalize(source));
+  assert.deepEqual(migrate(dir), { total: 1, changed: 0 });
 });
 test("日本時間・終了境界・タイトル中の会議URL・同じ予定の安定したキー", () => {
   const event = {
@@ -91,23 +95,3 @@ test("日本時間・終了境界・タイトル中の会議URL・同じ予定�
   assert.equal(draft.slug, event.slug);
   assert.equal(draft.revision, "");
 });
-if (process.env.ARTICLES_DIR)
-  test("既存原稿の非破壊監査", (t) => {
-    let changed = 0,
-      leading = 0;
-    const files = readdirSync(process.env.ARTICLES_DIR).filter((f) => f.endsWith(".md"));
-    assert.ok(files.length);
-    for (const file of files) {
-      const source = readFileSync(resolve(process.env.ARTICLES_DIR, file), "utf8");
-      assert.ok(raw(source) === source, "Raw request changed source");
-      const output = serializeContent(parseContent(source), { originalSource: source });
-      const before = unpack(source),
-        after = unpack(output);
-      if (source !== output) changed++;
-      if (before.body !== after.body) leading++;
-      assert.ok(before.body === after.body || before.body.replace(/^\r?\n/, "") === after.body);
-      assert.ok(isDeepStrictEqual(before.meta, after.meta), "Frontmatter changed");
-    }
-    t.diagnostic(`${files.length} 件、書式差分 ${changed} 件、本文先頭空行の差分 ${leading} 件`);
-    if (process.env.STRICT_ROUNDTRIP) assert.equal(changed, 0);
-  });

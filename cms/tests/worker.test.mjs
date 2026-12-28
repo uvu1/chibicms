@@ -13,7 +13,7 @@ const runtime = {
   d1Databases: ["DATABASE", "DB"],
   r2Buckets: ["STORAGE"],
 };
-test("本番ビルド: Access → Pages セッション、例外経路、構造化更新の拒否", async (t) => {
+test("本番ビルド: Access → Pages セッション、例外経路、構造化更新のセッション必須", async (t) => {
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const jwk = await exportJWK(publicKey);
   const issuer = "https://cms-test.cloudflareaccess.com";
@@ -52,7 +52,14 @@ test("本番ビルド: Access → Pages セッション、例外経路、構造�
   assert.equal(await status("/"), 401);
   assert.equal(await status("/api/plugins/chibi/calendar"), 401);
   assert.equal(await status("/api/plugins/chibi/calendar", { headers }), 401);
-  assert.equal(await status("/api/entries/structured", { headers, method: "PATCH" }), 409);
+  assert.equal(
+    await status("/api/entries/structured", {
+      headers: { ...headers, Origin: "https://cms.test", "Content-Type": "application/json" },
+      method: "PATCH",
+      body: "{}",
+    }),
+    401,
+  );
   assert.equal(await status("/api/delivery/test"), 401);
   assert.equal(await status("/media/abc/file.png"), 404);
 });
@@ -163,7 +170,7 @@ test("プラグインの実ハンドラ + ローカルD1/R2: 重複・全7組・
     ).allowed;
   const file = "articles/article-12345.md";
   assert.equal(await authorize("entry.update", "drafts", "articles", file), true);
-  assert.equal(await authorize("entry.create", "drafts", "compose", file), true);
+  assert.equal(await authorize("entry.create", "drafts", "articles", file), true);
   assert.equal(await authorize("entry.update", "drafts", "compose", file), false);
   assert.equal(await authorize("entry.update", "drafts", "articles", "articles/short.md"), false);
   for (const branch of ["main", "zenn-published"]) {
