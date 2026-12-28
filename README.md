@@ -2,7 +2,26 @@
 
 `uvu1/articles` の Markdown を編集し、個人サイト・Zenn・Qiita に記事単位で公開する個人用 CMS。画面構成と公開ルールは [初版仕様](SPEC.md) にまとめている。
 
-## 開発サーバー
+## Pages CMS 版（移行候補・未切り替え）
+
+[単一 Worker の設計と対応表](docs/architecture.md) · [開発・環境変数](docs/deployment.md) · [移行と復旧](docs/migration.md) · [プラグイン保守](docs/plugins.md)
+
+`cms/` は Pages CMS 3.11.0 をベースにした日本語 UI。Pocket ID + Cloudflare Access と Pages の標準ログインを併用する。既存記事は「下書き」で Markdown と Frontmatter を直接編集し、新規だけフォームを使う。カレンダーと媒体別公開はダッシュボードにある。設定例は [articles 用 .pages.yml](config/articles/.pages.yml)。**本番の切り替えや他 repo への反映は行っていない。**
+
+```sh
+mise install
+mise exec -- npm ci
+mise exec -- npm run typecheck # 共有ソース用の .void/tsconfig.json も生成
+mise exec -- npm ci --prefix cms
+mise exec -- npm run migrate:local --prefix cms
+mise exec -- npm run typecheck --prefix cms
+mise exec -- npm run build --prefix cms
+mise exec -- npm test --prefix cms
+```
+
+以下は旧版の開発・復旧手順。`npm run dev` と `npm run dev --prefix cms` は別のアプリで、main の既存デプロイは旧版のまま。
+
+## 開発サーバー（旧版）
 
 ```sh
 mise install
@@ -53,7 +72,7 @@ Vue 3 と CodeMirror 6 が執筆画面を担当する。プレビューは媒体
 | 原稿 | GitHub App を記事 repo にインストールし Contents と Actions の読み書き権限を付ける。Worker に `GITHUB_APP_ID`、`GITHUB_INSTALLATION_ID`、PEM 形式の PKCS#8 秘密鍵 `GITHUB_APP_PKCS8` を登録する。 |
 | ブランチ | 記事 repo の既定は `uvu1/articles`。既存原稿から `drafts` を用意する。サイト公開は `main`、Zenn の GitHub 連携は `zenn-published` に向ける。これらのブランチは事前に用意する。 |
 | 配信 | Worker と記事 repo の Actions 変数 `CMS_ORIGIN` に同じ HTTPS オリジンを指定する。R2 は非公開のまま使用し、配信用にコピーした画像だけを Worker の `/media/` 経由で返す。 |
-| Actions | 記事 repo の `.github/workflows/chibicms.yml` に [ワークフロー](delivery/chibicms.yml)、`scripts/chibicms-deliver.mjs` に [投稿処理](delivery/chibicms-deliver.mjs) を配置する。Actions 変数に `CHIBI_APP_ID`、Secrets に `CHIBI_APP_KEY` と `QIITA_TOKEN` を登録する。ワークフローは GitHub OIDC で Worker に結果を返す。 |
+| Actions | 記事 repo の `.github/workflows/chibicms.yml` に [ワークフロー](delivery/chibicms.yml)、`scripts/chibicms-deliver.mjs` に [投稿処理](delivery/chibicms-deliver.mjs)、`scripts/publisher.ts` に [配送先判定](delivery/publisher.ts) を配置する。Actions 変数に `CHIBI_APP_ID`、Secrets に `CHIBI_APP_KEY` と `QIITA_TOKEN` を登録する。ワークフローは GitHub OIDC で Worker に結果を返す。 |
 | 日次集計 | 個人サイト用に `CF_ACCOUNT_ID`、`CF_ANALYTICS_TOKEN`、`SITE_HOST`、Zenn 用に `GA_PROPERTY`、`GA_SERVICE_EMAIL`、`GA_PRIVATE_KEY`、`ZENN_USER`、Qiita 用に本人の `QIITA_TOKEN` を Worker に設定する。GA4 プロパティにはサービスアカウントの閲覧権限を付ける。日付を揃えるには GA4 プロパティのタイムゾーンを UTC に設定する。 |
 
 D1 の定義は [db/schema.ts](db/schema.ts)、SQL は [db/migrations](db/migrations) にある。公開ブランチの初期状態と既存の `qiita-meta` から対応付けを取り込む。サイト・Zenn の公開成功は GitHub への原稿反映までを示し、各サイトのデプロイ完了は連携先で確認する。Qiita は CLI が返した記事 ID と公開範囲を保存する。

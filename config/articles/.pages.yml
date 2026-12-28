@@ -1,0 +1,40 @@
+# drafts 専用。公開フラグを変更しても配信は起動しない。
+settings:
+  content:
+    merge: true
+media:
+  input: images
+  output: /images
+  extensions: [png, jpg, jpeg, webp, gif]
+content:
+  - name: articles
+    label: 下書き
+    type: collection
+    path: articles
+    subfolders: false
+    format: code
+    filename: '{primary}.md'
+    operations: false
+  - name: compose
+    label: 記事作成（既存記事は下書きから編集）
+    type: collection
+    path: articles
+    subfolders: false
+    filename:
+      template: 'article-{year}{month}{day}.md'
+      field: create
+    operations: { rename: false, delete: false }
+    view:
+      fields: [title, date, topics]
+      search: [title, topics, siteSlug]
+    fields:
+      - { name: title, label: タイトル, type: string, required: true }
+      - { name: date, label: 日付, type: string }
+      - { name: topics, label: タグ, type: string, list: { max: 5 } }
+      - { name: emoji, label: 絵文字, type: string }
+      - { name: type, label: 記事種別, type: select, options: { values: [tech, idea] } }
+      - { name: siteSlug, label: サイトの既存URL識別子, type: string }
+      - { name: pin, label: 固定, type: boolean }
+      - { name: draft, label: 下書き属性, type: boolean }
+      - { name: published, label: Zenn 公開属性, type: boolean }
+      - { name: body, label: 本文, type: code, options: { format: markdown } }

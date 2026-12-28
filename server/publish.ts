@@ -4,6 +4,7 @@ import { jobs, attempts, publications } from "../db/schema";
 import { targets, convert, unpack, type Target } from "../shared/articles";
 import { check, type Bindings } from "./github";
 import { repository, local } from "./repository";
+import { publicationPlan } from "../delivery/publisher";
 
 export async function finish(
   id: string,
@@ -22,11 +23,22 @@ export async function finish(
     .set({ status: ok ? "success" : "failed", error: ok ? null : error })
     .where(eq(attempts.id, id));
   if (ok) {
+    // Keep failed attempts private. Older, already-running jobs used public/ directly.
+    const snapshot = JSON.parse(a.artifact);
+    const manifest = await storage.get("work/" + id + "/images");
+    if (manifest) {
+      const names = JSON.parse(await manifest.text()) as string[];
+      for (const name of names) {
+        const staged = await storage.get("work/" + id + "/" + name);
+        check(staged, "配信画像が見つかりません", 502);
+        await storage.put("public/" + snapshot.commit + "/" + name, staged.body);
+      }
+    }
     const values = {
       slug: j.slug,
       target: a.target,
       revision: j.revision,
-      commit: JSON.parse(a.artifact).commit,
+      commit: snapshot.commit,
       external,
       meta: JSON.stringify(meta),
       time: Date.now(),
@@ -76,11 +88,19 @@ async function deliver(env: Bindings, id: string, fail = false) {
     for (const name of content.images) {
       const data = await repo.image(name, item.commit);
       check(data, "画像が見つかりません: " + name);
-      await storage.put("public/" + item.commit + "/" + name, data);
+      await storage.put("work/" + id + "/" + name, data);
     }
     const external =
       previous?.external || (a.target === "site" ? md.meta.siteSlug : meta.id) || item.slug;
-    const output = { slug: item.slug, target: a.target, external, source: content.source };
+    const output = {
+      slug: item.slug,
+      target: a.target as Target,
+      external,
+      source: content.source,
+    };
+    publicationPlan(output);
+    if (content.images.length)
+      await storage.put("work/" + id + "/images", JSON.stringify(content.images));
     await storage.put("work/" + id, JSON.stringify(output));
     if (local) {
       if (fail) throw new Error("開発用の失敗を再現しました");

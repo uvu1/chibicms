@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, writeFile, readFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { publicationPlan } from "./publisher.ts";
 const env = process.env;
 if (!/^[a-z0-9-]+$/.test(env.ATTEMPT)) throw Error("Invalid attempt");
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
@@ -23,14 +24,15 @@ async function call(options = {}) {
 const payload = await call();
 if (payload.status === 409) process.exit(0);
 if (!payload.ok) throw Error("Cannot load publication");
-const { slug, target, source, external } = await payload.json();
-if (!/^[a-z0-9_-]{12,50}$/.test(slug)) throw Error("Invalid slug");
+const publication = await payload.json();
 let result;
 try {
-  if (target === "qiita") {
+  const plan = publicationPlan(publication);
+  const { slug, source, external } = publication;
+  if (plan.kind === "qiita") {
     const root = await mkdtemp(join(tmpdir(), "chibi-qiita-"));
     await mkdir(join(root, "public"));
-    const path = join(root, "public", slug + ".md");
+    const path = join(root, plan.file);
     await writeFile(path, source);
     execFileSync("qiita", ["publish", slug, "--root", root], { env, stdio: "inherit" });
     const published = await readFile(path, "utf8");
@@ -42,12 +44,10 @@ try {
       meta: { id: meta.id, updated_at: meta.updated_at, private: meta.private },
     };
   } else {
-    const branch = { site: "main", zenn: "zenn-published" }[target];
-    if (!branch) throw Error("Invalid target");
+    const { branch, file: path } = plan;
     git("fetch", "origin", branch);
     git("checkout", "--detach", "FETCH_HEAD");
     await mkdir("articles", { recursive: true });
-    const path = "articles/" + slug + ".md";
     await writeFile(path, source);
     git("add", "--", path);
     if (git("diff", "--cached", "--name-only").trim()) {

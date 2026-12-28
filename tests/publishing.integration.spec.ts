@@ -26,9 +26,16 @@ test("下書きの画像を、選択した媒体の公開版から取得でき�
   const path = `/media/${commit}/${name}`;
   expect((await request.get(path)).status()).toBe(404);
   const release = await request.post("/api/change", {
-    data: { op: "release", slug, revision, targets: ["zenn"] },
+    data: { op: "release", slug, revision, targets: ["zenn"], fail: "zenn" },
   });
   await expect(release).toBeOK();
+  expect((await request.get(path)).status()).toBe(404);
+  const { id } = await release.json();
+  await expect(
+    await request.post("/api/change", {
+      data: { op: "retry", id: id + "-zenn" },
+    }),
+  ).toBeOK();
   const state = await request.get("/api/state");
   await expect(state).toBeOK();
   const { publications } = await state.json();
