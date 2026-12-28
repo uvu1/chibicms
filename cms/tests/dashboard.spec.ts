@@ -1,15 +1,15 @@
 import { test, expect } from "@playwright/test";
 import { build } from "esbuild";
 
-test("dashboardTop で月移動・参加記事作成・既存記事再開", async ({ page }) => {
+test("articles Overview で月移動・参加記事作成・既存記事再開", async ({ page }) => {
   const bundle = await build({
     stdin: {
       resolveDir: process.cwd(),
       loader: "tsx",
       contents: `
     import {createRoot} from 'react-dom/client'
-    import Dashboard from './plugins/dashboard'
-    createRoot(document.getElementById('root')).render(<Dashboard accountId="test"/>)
+    import Overview from './plugins/overview'
+    createRoot(document.getElementById('root')).render(<Overview accountId="test" owner="uvu1" repo="articles" branch="drafts" page="/github/$owner/$repo/$branch/" canManage/>)
   `,
     },
     jsx: "automatic",
@@ -28,6 +28,8 @@ test("dashboardTop で月移動・参加記事作成・既存記事再開", asyn
   await page.route("**/*", async (route) => {
     const req = route.request(),
       url = new URL(req.url());
+    if (url.pathname === "/api/auth/chibi/pocket")
+      return route.fulfill({ json: { linked: false, matches: false } });
     if (url.pathname === "/ox_content_wasm_bg.wasm")
       return route.fulfill({
         contentType: "application/wasm",
@@ -52,10 +54,11 @@ test("dashboardTop で月移動・参加記事作成・既存記事再開", asyn
     return route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' });
   });
   const mount = async () => {
-    await page.goto("https://cms.test/");
+    await page.goto("https://cms.test/github/uvu1/articles/drafts");
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
   };
   await mount();
+  await expect(page.getByText("Pocket ID を連携")).toBeVisible();
   await page.getByText("翌月").click();
   await expect(page.getByText("2027-02-01 の予定")).toBeVisible();
   await page.getByText("前月").click();

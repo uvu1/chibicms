@@ -3,6 +3,7 @@ import { days, names, targets, type Target } from "../../shared/articles";
 import type { CalendarEvent } from "../../shared/calendar";
 import { includesDay, midnight, participantDraft, tokyoDay } from "./tokyo";
 import Preview from "./preview.tsx";
+import { collection } from "./project";
 
 interface Article {
   slug: string;
@@ -17,7 +18,6 @@ interface State {
   publications: { slug: string; target: Target; external: string; revision: string }[];
   metrics: { day: string; slug: string; target: Target; views: number | null }[];
 }
-const collection = "/github/uvu1/articles/drafts/collection/articles";
 const edit = (slug: string) => `${collection}/entry/articles/${slug}.md`;
 const today = () => tokyoDay(Date.now());
 const monthStart = (day: string, offset: number) => {

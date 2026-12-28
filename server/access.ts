@@ -2,7 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 
 let cached: { issuer: string; keys: ReturnType<typeof createRemoteJWKSet> } | undefined;
 
-export async function verifyAccessUser(
+export async function accessIdentity(
   token: string | undefined,
   env: {
     ACCESS_TEAM_DOMAIN?: string;
@@ -28,11 +28,19 @@ export async function verifyAccessUser(
       audience: env.ACCESS_AUD,
       requiredClaims: ["exp", "email", "sub"],
     });
-    return (
-      typeof payload.email === "string" &&
-      payload.email.toLowerCase() === env.ACCESS_OWNER_EMAIL.toLowerCase()
-    );
+    if (
+      typeof payload.sub !== "string" ||
+      !payload.sub.trim() ||
+      typeof payload.email !== "string" ||
+      payload.email.toLowerCase() !== env.ACCESS_OWNER_EMAIL.toLowerCase()
+    )
+      return false;
+    return { issuer, audience: env.ACCESS_AUD, subject: payload.sub };
   } catch {
     return false;
   }
+}
+
+export async function verifyAccessUser(...args: Parameters<typeof accessIdentity>) {
+  return Boolean(await accessIdentity(...args));
 }

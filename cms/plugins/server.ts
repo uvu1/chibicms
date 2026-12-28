@@ -4,6 +4,7 @@ import { GET as calendar } from "../../routes/api/calendar";
 import { GET as state } from "../../routes/api/state";
 import { POST as change } from "../../routes/api/change";
 import { businessEnv } from "./settings";
+import { pocketAuth } from "./pocket.server";
 import { repository as drafts } from "../../server/repository";
 import { github } from "../../server/github";
 
@@ -21,6 +22,7 @@ export default (() => ({
   create(environment) {
     const env = businessEnv(environment as Record<string, string>);
     return {
+      auth: { plugins: [pocketAuth(env, (environment as { DATABASE: D1Database }).DATABASE)] },
       policies: [
         {
           async discover({ resources }) {

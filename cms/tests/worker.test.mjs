@@ -62,6 +62,80 @@ test("本番ビルド: Access → Pages セッション、例外経路、構造�
   );
   assert.equal(await status("/api/delivery/test"), 401);
   assert.equal(await status("/media/abc/file.png"), 404);
+  const landing = await mf.dispatchFetch("https://cms.test/github/uvu1/articles/main", {
+    headers,
+    redirect: "manual",
+  });
+  assert.equal(landing.headers.get("location"), "https://cms.test/github/uvu1/articles/drafts");
+  const db = await mf.getD1Database("DATABASE");
+  for (const folder of ["node_modules/pagescms/drizzle", "plugins/migrations"]) {
+    for (const file of readdirSync(folder)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()) {
+      for (const sql of readFileSync(folder + "/" + file, "utf8").split("--> statement-breakpoint"))
+        if (sql.trim()) await db.prepare(sql).run();
+    }
+  }
+  const pocket = (action, extra = {}) =>
+    mf.dispatchFetch("https://cms.test/api/auth/chibi/pocket", {
+      method: "POST",
+      headers: {
+        ...headers,
+        Origin: "https://cms.test",
+        "Content-Type": "application/json",
+        "X-Chibi-Pocket": action,
+        ...extra,
+      },
+      body: "{}",
+    });
+  assert.equal((await pocket("link")).status, 401);
+  assert.equal((await pocket("auto", { Origin: "https://other.test" })).status, 403);
+  assert.deepEqual(await (await pocket("auto")).json(), { authenticated: false });
+  await db
+    .prepare(
+      `INSERT INTO user(id,name,email,email_verified,onboarding_completed_at,created_at,updated_at) VALUES('owner','Owner','test@example.com',1,1,1,1)`,
+    )
+    .run();
+  await db
+    .prepare(
+      `INSERT INTO account(id,user_id,provider_id,account_id,created_at,updated_at) VALUES('one','owner','github','53385458',1,1)`,
+    )
+    .run();
+  const { createHash } = await import("node:crypto");
+  const hash = createHash("sha256")
+    .update(JSON.stringify({ issuer, audience: "test", subject: "test" }))
+    .digest("hex");
+  await db.prepare(`INSERT INTO chibi_pocket_link VALUES(1,?,'owner','one')`).bind(hash).run();
+  const login = await pocket("auto");
+  assert.equal(login.status, 200);
+  assert.deepEqual(await login.json(), { authenticated: true });
+  const Cookie = login.headers
+    .getSetCookie()
+    .map((line) => line.split(";")[0])
+    .join("; ");
+  const owner = { Cookie, "x-pagescms-account": "owner" };
+  assert.equal((await pocket("unlink", { Cookie })).status, 401);
+  assert.equal((await (await pocket("unlink", owner)).json()).linked, false);
+  assert.equal((await (await pocket("auto")).json()).authenticated, false);
+  assert.equal((await (await pocket("link", owner)).json()).matches, true);
+  const other = await new SignJWT({ email: "owner@example.com" })
+    .setProtectedHeader({ alg: "RS256", kid: "local" })
+    .setIssuer(issuer)
+    .setAudience("test")
+    .setSubject("other")
+    .setExpirationTime("5m")
+    .sign(privateKey);
+  assert.equal(
+    (await (await pocket("auto", { "Cf-Access-Jwt-Assertion": other })).json()).authenticated,
+    false,
+  );
+  assert.equal((await pocket("link", { ...owner, "Cf-Access-Jwt-Assertion": other })).status, 403);
+  assert.equal(
+    (await (await pocket("auto", { Cookie: "__Host-chibi-signed-out=1" })).json()).authenticated,
+    false,
+  );
+  await db.prepare(`DELETE FROM account WHERE id='one'`).run();
+  assert.equal((await (await pocket("login")).json()).authenticated, false);
 });
 
 test("プラグインの実ハンドラ + ローカルD1/R2: 重複・全7組・失敗版固定", async (t) => {
