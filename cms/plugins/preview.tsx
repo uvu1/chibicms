@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import DOMPurify from "dompurify";
-import { convert, pack, names, targets, type Target } from "../../shared/articles";
+import { convert, pack, type Target } from "../../shared/articles";
 import "./markdown.css";
 
 type Props = { body: string; meta: Record<string, unknown>; accountId: string };
@@ -58,19 +58,5 @@ export function Markdown({ body, meta, accountId, target }: { target: Target } &
       }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
-  );
-}
-export default function Preview(props: Props) {
-  const [target, select] = useState<Target>("site");
-  return (
-    <details>
-      <summary>媒体別プレビュー</summary>
-      {targets.map((t) => (
-        <button type="button" key={t} aria-pressed={target === t} onClick={() => select(t)}>
-          【{names[t]}】
-        </button>
-      ))}
-      <Markdown {...props} target={target} />
-    </details>
   );
 }

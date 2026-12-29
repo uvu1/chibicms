@@ -121,11 +121,8 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
   await expect(page.locator("#panel strong")).toHaveText("強調");
   await page.getByRole("button", { name: "公開する" }).click();
   await expect(page.getByRole("dialog")).not.toContainText("未保存の見出し");
-  await page.getByText("媒体別プレビュー").click();
-  for (const name of ["Zenn", "Qiita", "uvu1.me"]) {
-    await page.getByRole("button", { name: `【${name}】` }).click();
-    await expect(page.getByRole("heading", { name: "参加のきっかけ" })).toBeVisible();
-  }
+  await expect(page.getByRole("dialog").getByText("媒体別プレビュー")).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByRole("article")).toHaveCount(0);
   await page.getByRole("checkbox", { name: /uvu1.me/ }).check();
   page.once("dialog", (d) => d.accept());
   await page.getByText("公開・予約を確認").click();

@@ -99,7 +99,7 @@ function PublishDialog({
         {result ? (
           <p role="status">{result}</p>
         ) : ready ? (
-          <Release {...{ state, article, accountId, change, busy, close }} />
+          <Release {...{ state, article, change, busy, close }} />
         ) : state ? (
           <p role="alert">
             編集画面と最新の保存版が一致しません。変更を保存してから再度開いてください。

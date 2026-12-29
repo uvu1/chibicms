@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { days, names, targets, type Target } from "../../shared/articles";
 import type { CalendarEvent } from "../../shared/calendar";
 import { includesDay, midnight, participantDraft, tokyoDay } from "./tokyo";
-import Preview from "./preview.tsx";
 import { collection } from "./project";
 import "./dashboard.css";
 
@@ -262,7 +261,7 @@ export default function Dashboard({ accountId }: { accountId: string }) {
       {article && state && (
         <Release
           key={article.slug}
-          {...{ article, state, accountId, busy, change }}
+          {...{ article, state, busy, change }}
           close={() => open(null)}
         />
       )}
@@ -273,14 +272,12 @@ export default function Dashboard({ accountId }: { accountId: string }) {
 export function Release({
   article,
   state,
-  accountId,
   busy,
   change,
   close,
 }: {
   article: Article;
   state: State;
-  accountId: string;
   busy: boolean;
   change: (body: object) => void;
   close: () => void;
@@ -323,7 +320,6 @@ export function Release({
         </button>
       </div>
       <p>未保存の変更は含まれません。予約の場合は、予約時刻の最新保存版が公開されます。</p>
-      <Preview {...article} accountId={accountId} />
       {targets.map((t) => {
         const pub = state.publications.find((p) => p.slug === slug && p.target === t);
         return (
