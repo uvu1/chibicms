@@ -42,7 +42,6 @@ export default function Dashboard({ accountId }: { accountId: string }) {
   const [state, load] = useState<State>();
   const [slug, open] = useState(new URLSearchParams(location.search).get("chibi"));
   const [error, warn] = useState("");
-  const [filter, search] = useState("");
   const [busy, lock] = useState(false);
   const [version, refresh] = useState(0);
   const start = monthStart(day, 0),
@@ -128,12 +127,6 @@ export default function Dashboard({ accountId }: { accountId: string }) {
     .sort(
       (a, b) => Number(b.allDay) - Number(a.allDay) || Date.parse(a.start) - Date.parse(b.start),
     );
-  const query = filter.trim().toLowerCase();
-  const drafts = state?.articles
-    .filter((a) =>
-      [a.slug, a.meta.title, ...(a.meta.topics ?? [])].join(" ").toLowerCase().includes(query),
-    )
-    .slice(0, query ? undefined : 5);
   useEffect(() => {
     if (article) document.getElementById("chibi-release")?.scrollIntoView({ block: "nearest" });
   }, [article?.slug]);
@@ -228,44 +221,6 @@ export default function Dashboard({ accountId }: { accountId: string }) {
             </div>
           ))}
         </div>
-      </div>
-      <div>
-        <div className="cd-row">
-          <h3>{query ? "検索結果" : "最近の下書き"}</h3>
-          <a href={collection}>下書き一覧 →</a>
-        </div>
-        <input
-          type="search"
-          aria-label="下書きを検索"
-          placeholder="タイトル・タグ・slug で検索"
-          value={filter}
-          onChange={(e) => search(e.target.value)}
-        />
-        {!drafts?.length && (
-          <p className="cd-empty">
-            {state
-              ? query
-                ? "一致する下書きはありません"
-                : "まだ下書きはありません"
-              : error
-                ? ""
-                : "読み込み中…"}
-          </p>
-        )}
-        {drafts?.map((a) => (
-          <div className="cd-draft" key={a.slug}>
-            <a href={edit(a.slug)}>
-              {a.meta.title}
-              <small>{a.meta.topics?.map((t) => "#" + t).join(" ") || a.slug}</small>
-            </a>
-            <button
-              aria-expanded={slug === a.slug}
-              onClick={() => open(slug === a.slug ? null : a.slug)}
-            >
-              公開・分析
-            </button>
-          </div>
-        ))}
       </div>
       {!!ranking?.length && (
         <details>

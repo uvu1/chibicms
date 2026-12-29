@@ -42,7 +42,7 @@
   & a:hover {
     text-decoration: underline;
   }
-  & :is(button, .cd-action, input[type="search"], input[type="datetime-local"]) {
+  & :is(button, .cd-action, input[type="datetime-local"]) {
     display: inline-flex;
     justify-content: center;
     align-items: center;
@@ -162,29 +162,6 @@
   & .cd-event strong {
     display: block;
     margin: 3px 0 10px;
-  }
-  & input[type="search"] {
-    width: 100%;
-    margin: 12px 0 3px;
-    min-height: 38px;
-    justify-content: start;
-  }
-  & .cd-draft {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  & .cd-draft a {
-    font-weight: 550;
-  }
-  & .cd-draft small {
-    margin-top: 4px;
-  }
-  & .cd-draft button {
-    color: var(--quiet);
   }
   & :is(form, details) {
     padding: 14px;

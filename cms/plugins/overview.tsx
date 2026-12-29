@@ -1,6 +1,5 @@
 import Dashboard from "./dashboard";
 import { overviewId } from "./project";
-import { LinkAccess } from "./pocket";
 
 type Props = {
   owner: string;
@@ -19,10 +18,5 @@ export default function Overview({ owner, repo, branch, page, accountId, canMana
     page !== overviewId
   )
     return null;
-  return (
-    <>
-      <Dashboard accountId={accountId} />
-      <LinkAccess accountId={accountId} />
-    </>
-  );
+  return <Dashboard accountId={accountId} />;
 }

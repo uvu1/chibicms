@@ -6,7 +6,7 @@
 
 [単一 Worker の設計と対応表](docs/architecture.md) · [開発・環境変数](docs/deployment.md) · [移行と復旧](docs/migration.md) · [プラグイン保守](docs/plugins.md)
 
-`cms/` は Pages CMS 3.11.0 をベースにした日本語 UI。Pocket ID + Cloudflare Access と Pages の標準ログインを併用する。[既存記事の一括変換](docs/migration.md#一括変換)後、新規・既存とも「下書き」の標準フォームでタイトル、タグ、Markdown 本文などを編集できる。[articles の Overview](https://cms.uvu1.me/github/uvu1/articles/drafts) にカレンダーと媒体別公開を表示する。初回は GitHub でログインし、Overview の「Pocket ID を連携」を承認すると次回から Access で自動ログインできる。設定例は [articles 用 .pages.yml](config/articles/.pages.yml)。
+`cms/` は Pages CMS 3.11.0 をベースにした日本語 UI。Pocket ID + Cloudflare Access と Pages の標準ログインを併用する。[既存記事の一括変換](docs/migration.md#一括変換)後、新規・既存とも「下書き」の標準フォームでタイトル、タグ、Markdown 本文などを編集できる。[articles の Overview](https://cms.uvu1.me/github/uvu1/articles/drafts) にカレンダーと媒体別公開を表示する。初回は GitHub でログインし、アカウント設定 → Pocket ID の「Pocket ID を連携」を承認すると次回から Access で自動ログインできる。設定例は [articles 用 .pages.yml](config/articles/.pages.yml)。
 
 ```sh
 mise install

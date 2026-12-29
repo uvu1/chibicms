@@ -8,8 +8,11 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
       loader: "tsx",
       contents: `
     import {createRoot} from 'react-dom/client'
-    import Overview from './plugins/overview'
-    createRoot(document.getElementById('root')).render(<Overview accountId="test" owner="uvu1" repo="articles" branch="drafts" page="/github/$owner/$repo/$branch/" canManage/>)
+    import client from './plugins/client'
+    const ui=client().ui
+    const file=location.pathname.split('/').pop()
+    const load=location.pathname==='/settings' ? ui.accountSettings[0].load : file.endsWith('.md') ? ui.slots.entryActions : ui.slots.repositoryPageTop
+    load().then(({default:View})=>createRoot(document.getElementById('root')).render(<View file={file} accountId="test" owner="uvu1" repo="articles" branch="drafts" page="/github/$owner/$repo/$branch/" canManage/>))
   `,
     },
     jsx: "automatic",
@@ -54,8 +57,8 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
     }
     return route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' });
   });
-  const mount = async () => {
-    await page.goto("https://cms.test/github/uvu1/articles/drafts");
+  const mount = async (url = "https://cms.test/github/uvu1/articles/drafts") => {
+    await page.goto(url);
     await page.addStyleTag({
       content: bundle.outputFiles.find((file) => file.path.endsWith(".css"))!.text,
     });
@@ -63,8 +66,12 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
       content: bundle.outputFiles.find((file) => file.path.endsWith(".js"))!.text,
     });
   };
-  await mount();
+  await mount("https://cms.test/settings");
   await expect(page.getByText("Pocket ID を連携")).toBeVisible();
+  await mount();
+  await expect(page.getByText("執筆ダッシュボード")).toBeVisible();
+  await expect(page.getByText(/Pocket ID|最近の下書き/)).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.getByRole("button", { name: "翌月" }).click();
   await expect(page.getByText(/2月1日.*の予定/)).toBeVisible();
@@ -83,11 +90,11 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
     `/github/uvu1/articles/drafts/collection/articles/entry/articles/${slug}.md`,
   );
   expect(articles).toHaveLength(1);
-  await page.getByRole("searchbox").fill("見つからない");
-  await expect(page.getByText("一致する下書きはありません")).toBeVisible();
-  await page.getByRole("searchbox").clear();
   await page.setViewportSize({ width: 900, height: 900 });
-  await page.getByText("公開・分析", { exact: true }).click();
+  await page.getByText("参加記事を開く").click();
+  await mount(page.url());
+  await page.getByText("保存版のプレビュー・公開・分析").click();
+  await mount(page.url());
   await page.getByText("媒体別プレビュー").click();
   for (const name of ["Zenn", "Qiita", "uvu1.me"]) {
     await page.getByRole("button", { name: `【${name}】` }).click();

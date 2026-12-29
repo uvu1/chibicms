@@ -7,6 +7,13 @@ export default (() => ({
       repositoryPageTop: () => import("./overview"),
       entryActions: () => import("./entry"),
     },
+    accountSettings: [
+      {
+        id: "chibi-pocket",
+        label: "Pocket ID",
+        load: async () => ({ default: (await import("./pocket")).LinkAccess }),
+      },
+    ],
     signInLegal: () => import("./pocket"),
   },
 })) satisfies ClientPluginModule;

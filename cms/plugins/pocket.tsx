@@ -87,7 +87,7 @@ export default function PocketSignIn() {
         active = undefined;
       });
       if ((await active).authenticated) location.replace(destination());
-      else set("初回は GitHub でログインして、articles の概要から連携してください。");
+      else set("初回は GitHub でログインして、アカウント設定の「Pocket ID」から連携してください。");
     } catch {
       set("Pocket ID を確認できません。GitHub でログインできます。");
     }
