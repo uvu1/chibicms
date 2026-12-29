@@ -4,6 +4,13 @@ import type { CalendarEvent } from "../../shared/calendar";
 import { includesDay, midnight, participantDraft, tokyoDay } from "./tokyo";
 import Preview from "./preview.tsx";
 import { collection } from "./project";
+import "./dashboard.css";
+
+const time = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 interface Article {
   slug: string;
@@ -31,6 +38,7 @@ export const endpoint = (route: string) =>
 export default function Dashboard({ accountId }: { accountId: string }) {
   const [day, select] = useState(today);
   const [events, show] = useState<CalendarEvent[]>([]);
+  const [calendarStatus, status] = useState("予定を読み込み中…");
   const [state, load] = useState<State>();
   const [slug, open] = useState(new URLSearchParams(location.search).get("chibi"));
   const [error, warn] = useState("");
@@ -61,6 +69,7 @@ export default function Dashboard({ accountId }: { accountId: string }) {
   useEffect(() => {
     let current = true;
     show([]);
+    status("予定を読み込み中…");
     fetch(
       endpoint("calendar") +
         `&start=${new Date(midnight(start)).toISOString()}&end=${new Date(midnight(end)).toISOString()}`,
@@ -69,10 +78,13 @@ export default function Dashboard({ accountId }: { accountId: string }) {
       .then(async (r) => {
         if (!r.ok) throw Error();
         const data = (await r.json()) as { events: CalendarEvent[] };
-        if (current) show(data.events);
+        if (current) {
+          show(data.events);
+          status("");
+        }
       })
       .catch(() => {
-        if (current) warn("予定を取得できませんでした");
+        if (current) status("予定を取得できませんでした。再読み込みしてください。");
       });
     return () => {
       current = false;
@@ -111,31 +123,52 @@ export default function Dashboard({ accountId }: { accountId: string }) {
     .map((a) => ({ ...a, count: a.views.reduce((x, y) => x + y, 0) }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
+  const agenda = events
+    .filter((e) => includesDay(e, day))
+    .sort(
+      (a, b) => Number(b.allDay) - Number(a.allDay) || Date.parse(a.start) - Date.parse(b.start),
+    );
+  const query = filter.trim().toLowerCase();
+  const drafts = state?.articles
+    .filter((a) =>
+      [a.slug, a.meta.title, ...(a.meta.topics ?? [])].join(" ").toLowerCase().includes(query),
+    )
+    .slice(0, query ? undefined : 5);
+  useEffect(() => {
+    if (article) document.getElementById("chibi-release")?.scrollIntoView({ block: "nearest" });
+  }, [article?.slug]);
   return (
-    <section className="space-y-3 rounded-xl border p-4">
-      <h2 className="font-bold">
-        執筆ダッシュボード ·{" "}
-        <a className="underline" href={collection}>
-          下書き一覧
-        </a>{" "}
-        · <a href={`${collection}/new`}>新規記事</a>
-      </h2>
-      <button
-        onClick={() => {
-          warn("");
-          refresh((v) => v + 1);
-        }}
-      >
-        再読み込み
-      </button>
+    <section className="chibi-desk" aria-label="執筆ダッシュボード">
+      <div className="cd-row">
+        <h2>執筆ダッシュボード</h2>
+        <a className="cd-action cd-primary" href={`${collection}/new`}>
+          ＋ 新規記事
+        </a>
+        <button
+          onClick={() => {
+            warn("");
+            refresh((v) => v + 1);
+          }}
+        >
+          再読み込み
+        </button>
+      </div>
       {error && <p role="alert">{error}</p>}
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="cd-planner">
         <div>
-          <div className="flex justify-between">
-            <button onClick={() => select(monthStart(day, -1))}>前月</button>
-            {day.slice(0, 7)}（日本時間）<button onClick={() => select(end)}>翌月</button>
+          <div className="cd-row">
+            <h3>
+              {day.slice(0, 4)}年{Number(day.slice(5, 7))}月
+            </h3>
+            <button aria-label="前月" onClick={() => select(monthStart(day, -1))}>
+              ‹
+            </button>
+            <button onClick={() => select(today())}>今日</button>
+            <button aria-label="翌月" onClick={() => select(end)}>
+              ›
+            </button>
           </div>
-          <div className="grid grid-cols-7 text-center">
+          <div className="cd-days">
             {[..."日月火水木金土"].map((d) => (
               <span key={d}>{d}</span>
             ))}
@@ -144,56 +177,99 @@ export default function Dashboard({ accountId }: { accountId: string }) {
                 key={d}
                 style={{
                   gridColumnStart: i ? undefined : new Date(d).getUTCDay() + 1,
-                  border: d === day ? "1px solid" : "",
                 }}
+                aria-label={`${d}${events.some((e) => includesDay(e, d)) ? " 予定あり" : ""}`}
+                aria-current={d === today() ? "date" : undefined}
+                aria-pressed={d === day}
                 onClick={() => select(d)}
               >
                 {i + 1}
-                {events.some((e) => includesDay(e, d)) && "•"}
+                {events.some((e) => includesDay(e, d)) && <i />}
               </button>
             ))}
           </div>
-          <h3>{day} の予定</h3>
-          {events
-            .filter((e) => includesDay(e, day))
-            .map((e) => (
-              <p key={e.slug}>
-                {e.title}　
-                {state?.articles.some((a) => a.slug === e.slug) ? (
-                  <a href={edit(e.slug)}>参加記事を開く</a>
-                ) : (
-                  <button
-                    disabled={!state || busy}
-                    onClick={() => change(participantDraft(e), edit(e.slug))}
-                  >
-                    参加記事を書く
-                  </button>
-                )}
-              </p>
-            ))}
         </div>
-        <div>
-          <h3>最近の下書き</h3>
-          <input
-            placeholder="タイトル・タグ・slug で検索"
-            value={filter}
-            onChange={(e) => search(e.target.value)}
-          />
-          {state?.articles
-            .filter((a) =>
-              [a.slug, a.meta.title, ...(a.meta.topics ?? [])]
-                .join(" ")
-                .toLowerCase()
-                .includes(filter.toLowerCase()),
-            )
-            .slice(0, filter ? undefined : 5)
-            .map((a) => (
-              <div key={a.slug}>
-                <a href={edit(a.slug)}>{a.meta.title}</a>{" "}
-                <button onClick={() => open(a.slug)}>公開・分析</button>
-              </div>
-            ))}
-          <h3>週間ランキング（取得分）</h3>
+        <div aria-live="polite">
+          <div className="cd-row">
+            <h3>
+              {new Date(day).toLocaleDateString("ja-JP", {
+                month: "long",
+                day: "numeric",
+                weekday: "short",
+                timeZone: "Asia/Tokyo",
+              })}
+              の予定
+            </h3>
+            <small>日本時間</small>
+          </div>
+          {!agenda.length && (
+            <p className="cd-empty">{calendarStatus || "この日の予定はありません"}</p>
+          )}
+          {agenda.map((e) => (
+            <div className="cd-event" key={e.slug}>
+              <small>
+                {e.allDay
+                  ? "終日"
+                  : `${Date.parse(e.start) < midnight(day) ? "前日から" : time.format(new Date(e.start))} 〜 ${Date.parse(e.end) > midnight(day) + 86400000 ? "翌日へ" : time.format(new Date(e.end))}`}
+              </small>
+              <strong>{e.title}</strong>
+              {state?.articles.some((a) => a.slug === e.slug) ? (
+                <a className="cd-action" href={edit(e.slug)}>
+                  参加記事を開く
+                </a>
+              ) : (
+                <button
+                  disabled={!state || busy}
+                  onClick={() => change(participantDraft(e), edit(e.slug))}
+                >
+                  参加記事を書く
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div>
+        <div className="cd-row">
+          <h3>{query ? "検索結果" : "最近の下書き"}</h3>
+          <a href={collection}>下書き一覧 →</a>
+        </div>
+        <input
+          type="search"
+          aria-label="下書きを検索"
+          placeholder="タイトル・タグ・slug で検索"
+          value={filter}
+          onChange={(e) => search(e.target.value)}
+        />
+        {!drafts?.length && (
+          <p className="cd-empty">
+            {state
+              ? query
+                ? "一致する下書きはありません"
+                : "まだ下書きはありません"
+              : error
+                ? ""
+                : "読み込み中…"}
+          </p>
+        )}
+        {drafts?.map((a) => (
+          <div className="cd-draft" key={a.slug}>
+            <a href={edit(a.slug)}>
+              {a.meta.title}
+              <small>{a.meta.topics?.map((t) => "#" + t).join(" ") || a.slug}</small>
+            </a>
+            <button
+              aria-expanded={slug === a.slug}
+              onClick={() => open(slug === a.slug ? null : a.slug)}
+            >
+              公開・分析
+            </button>
+          </div>
+        ))}
+      </div>
+      {!!ranking?.length && (
+        <details>
+          <summary>週間ランキング</summary>
           {ranking?.map((a) => (
             <div key={a.slug}>
               <button onClick={() => open(a.slug)}>
@@ -201,8 +277,8 @@ export default function Dashboard({ accountId }: { accountId: string }) {
               </button>
             </div>
           ))}
-        </div>
-      </div>
+        </details>
+      )}
       {state?.jobs
         .filter((j) => j.state === "scheduled")
         .map((j) => (
@@ -231,7 +307,7 @@ export default function Dashboard({ accountId }: { accountId: string }) {
       {article && state && (
         <form
           key={article.slug}
-          className="space-y-2"
+          id="chibi-release"
           onSubmit={(e) => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
@@ -253,9 +329,15 @@ export default function Dashboard({ accountId }: { accountId: string }) {
               });
           }}
         >
-          <h3>
-            {article.meta.title} · 保存版 {article.revision.slice(0, 8)}
-          </h3>
+          <div className="cd-row">
+            <h3>
+              {article.meta.title}
+              <small>保存版 {article.revision.slice(0, 8)}</small>
+            </h3>
+            <button type="button" onClick={() => open(null)}>
+              閉じる
+            </button>
+          </div>
           <Preview {...article} accountId={accountId} />
           {targets.map((t) => {
             const pub = state.publications.find((p) => p.slug === slug && p.target === t);
@@ -276,7 +358,7 @@ export default function Dashboard({ accountId }: { accountId: string }) {
           <div>
             予約日時（日本時間・空欄なら即時） <input type="datetime-local" name="due" />
           </div>
-          <button type="submit" disabled={busy}>
+          <button className="cd-primary" type="submit" disabled={busy}>
             公開・予約を確認
           </button>
           <details>

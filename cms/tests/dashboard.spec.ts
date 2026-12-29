@@ -14,6 +14,7 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
     },
     jsx: "automatic",
     bundle: true,
+    outdir: "dist-test",
     write: false,
     format: "iife",
     define: {
@@ -55,14 +56,21 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
   });
   const mount = async () => {
     await page.goto("https://cms.test/github/uvu1/articles/drafts");
-    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    await page.addStyleTag({
+      content: bundle.outputFiles.find((file) => file.path.endsWith(".css"))!.text,
+    });
+    await page.addScriptTag({
+      content: bundle.outputFiles.find((file) => file.path.endsWith(".js"))!.text,
+    });
   };
   await mount();
   await expect(page.getByText("Pocket ID を連携")).toBeVisible();
-  await page.getByText("翌月").click();
-  await expect(page.getByText("2027-02-01 の予定")).toBeVisible();
-  await page.getByText("前月").click();
-  await page.getByRole("button", { name: "2•", exact: true }).click();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole("button", { name: "翌月" }).click();
+  await expect(page.getByText(/2月1日.*の予定/)).toBeVisible();
+  await page.getByRole("button", { name: "前月" }).click();
+  await page.getByRole("button", { name: "2027-01-02 予定あり" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await page.getByRole("button", { name: "参加記事を書く" }).click();
   await expect(page).toHaveURL(
     "https://cms.test/github/uvu1/articles/drafts/collection/articles/entry/articles/" +
@@ -75,6 +83,10 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
     `/github/uvu1/articles/drafts/collection/articles/entry/articles/${slug}.md`,
   );
   expect(articles).toHaveLength(1);
+  await page.getByRole("searchbox").fill("見つからない");
+  await expect(page.getByText("一致する下書きはありません")).toBeVisible();
+  await page.getByRole("searchbox").clear();
+  await page.setViewportSize({ width: 900, height: 900 });
   await page.getByText("公開・分析", { exact: true }).click();
   await page.getByText("媒体別プレビュー").click();
   for (const name of ["Zenn", "Qiita", "uvu1.me"]) {
