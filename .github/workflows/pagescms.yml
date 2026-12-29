@@ -1,0 +1,24 @@
+name: Pages CMS local checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v2
+      - run: npm ci
+      - run: npm run typecheck # generate .void/tsconfig.json for shared sources
+      - run: npm ci --prefix cms
+      - run: npm run migrate:local --prefix cms
+      - run: npm run typecheck --prefix cms
+      - run: npm run build --prefix cms
+      - run: npm test --prefix cms
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e --prefix cms
+      - run: npm run deploy:dry-run --prefix cms

@@ -23,7 +23,7 @@ export const POST = defineHandler(async (c) => {
     }
     check(
       typeof body.slug === "string" && validSlug(body.slug),
-      "slug は英小文字・数字・ハイフン・下線の12〜50文字です",
+      "slug は英小文字・数字・ハイフン・下線の1〜50文字です",
     );
     if (body.op === "save") return await repository(c.env).save(body);
     if (body.op === "release")

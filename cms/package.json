@@ -1,0 +1,50 @@
+{
+  "name": "cms",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 3000",
+    "build": "vite build",
+    "preview": "wrangler dev --local -c dist/worker/wrangler.json",
+    "test:e2e": "playwright test",
+    "articles": "node tools/articles.ts",
+    "migrate": "pagescms migrate",
+    "setup:github-app": "pagescms-setup-github-app",
+    "migrate:2x": "pagescms-collaborators migrate-2x",
+    "migrate:remote": "pagescms migrate --remote",
+    "deploy:dry-run": "wrangler deploy --dry-run -c dist/worker/wrangler.json",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "migrate:local": "pagescms migrate --local && wrangler d1 migrations apply DB --local"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "1.170.46",
+    "better-auth": "1.7.25",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.23",
+    "pagescms": "3.11.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.3.8"
+  },
+  "overrides": {
+    "@tiptap/extension-bubble-menu": "3.31.3",
+    "@tiptap/extension-floating-menu": "3.31.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "@tiptap/extension-bubble-menu": "3.31.3",
+      "@tiptap/extension-floating-menu": "3.31.3"
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261201.0-beta",
+    "typescript": "^6.0.3",
+    "wrangler": "4.171.0"
+  }
+}
