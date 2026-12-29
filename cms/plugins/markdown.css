@@ -1,0 +1,123 @@
+.chibi-markdown {
+  font-size: 1rem;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  & :is(p, ol, ul, blockquote, pre, table, hr) {
+    margin: 1em 0;
+  }
+  & :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 1.4em 0 0.6em;
+  }
+  & h1 {
+    font-size: 1.65em;
+  }
+  & h2 {
+    font-size: 1.35em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.35em;
+  }
+  & h3 {
+    font-size: 1.16em;
+  }
+  & ul {
+    list-style: disc;
+    padding-left: 1.6em;
+  }
+  & ol {
+    list-style: decimal;
+    padding-left: 1.6em;
+  }
+  & blockquote {
+    border-left: 3px solid var(--border);
+    padding-left: 1em;
+    color: var(--muted-foreground);
+  }
+  & a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  & pre,
+  & code {
+    background: var(--muted);
+    border-radius: 6px;
+  }
+  & code {
+    padding: 0.15em 0.3em;
+    font-size: 0.9em;
+  }
+  & pre {
+    padding: 1em;
+    overflow: auto;
+    line-height: 1.5;
+  }
+  & table {
+    display: block;
+    overflow: auto;
+    border-collapse: collapse;
+  }
+  & :is(th, td) {
+    border: 1px solid var(--border);
+    padding: 0.3em 0.7em;
+  }
+  & img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+.chibi-live {
+  height: 100%;
+  overflow: auto;
+  padding: 0 clamp(16px, 4vw, 44px) 80px;
+  background: var(--background);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  & header {
+    position: sticky;
+    top: 0;
+    background: var(--background);
+    color: var(--muted-foreground);
+    padding: 16px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  & h1 {
+    font-size: 1.7rem;
+    font-weight: 700;
+    margin-top: 1em;
+    line-height: 1.4;
+  }
+}
+.chibi-publish {
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 12px;
+  height: 32px;
+}
+.chibi-publish:hover {
+  background: var(--muted);
+}
+.chibi-publish:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.chibi-dialog {
+  margin: auto;
+  padding: 16px;
+  width: min(94vw, 620px);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--background, white);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.chibi-dialog::backdrop {
+  background: #0007;
+}

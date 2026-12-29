@@ -18,7 +18,7 @@ interface Article {
   meta: { title: string; topics?: string[] };
   body: string;
 }
-interface State {
+export interface State {
   articles: Article[];
   jobs: { id: string; slug: string; due: number; state: string; targets: string }[];
   results: { id: string; job: string; target: Target; status: string; error?: string }[];
@@ -260,83 +260,120 @@ export default function Dashboard({ accountId }: { accountId: string }) {
           </p>
         ))}
       {article && state && (
-        <form
+        <Release
           key={article.slug}
-          id="chibi-release"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            const due = data.get("due");
-            const selected = data.getAll("targets");
-            if (
-              selected.length &&
-              confirm(
-                `${article.meta.title} を ${selected.join(", ")} に${due ? "予約" : "公開"}しますか？`,
-              )
-            )
-              change({
-                op: "release",
-                slug,
-                revision: article.revision,
-                targets: selected,
-                due: due ? due + ":00+09:00" : undefined,
-                visibility: data.get("visibility"),
-              });
-          }}
-        >
-          <div className="cd-row">
-            <h3>
-              {article.meta.title}
-              <small>保存版 {article.revision.slice(0, 8)}</small>
-            </h3>
-            <button type="button" onClick={() => open(null)}>
-              閉じる
-            </button>
-          </div>
-          <Preview {...article} accountId={accountId} />
-          {targets.map((t) => {
-            const pub = state.publications.find((p) => p.slug === slug && p.target === t);
-            return (
-              <div key={t}>
-                <label>
-                  <input type="checkbox" name="targets" value={t} /> {names[t]} ·{" "}
-                  {pub
-                    ? `${pub.external}（${pub.revision === article.revision ? "反映済み" : "未反映変更あり"}）`
-                    : "未公開"}
-                </label>
-              </div>
-            );
-          })}
-          <label>
-            <input name="visibility" type="checkbox" value="limited" /> Qiita 初回限定共有
-          </label>
-          <div>
-            予約日時（日本時間・空欄なら即時） <input type="datetime-local" name="due" />
-          </div>
-          <button className="cd-primary" type="submit" disabled={busy}>
-            公開・予約を確認
-          </button>
-          <details>
-            <summary>過去30日（UTC・未取得は —）</summary>
-            {days(30)
-              .reverse()
-              .map((d) => (
-                <p key={d}>
-                  {d}{" "}
-                  {targets
-                    .map(
-                      (t) =>
-                        names[t] +
-                        ": " +
-                        (state.metrics.find((m) => m.day === d && m.slug === slug && m.target === t)
-                          ?.views ?? "—"),
-                    )
-                    .join(" / ")}
-                </p>
-              ))}
-          </details>
-        </form>
+          {...{ article, state, accountId, busy, change }}
+          close={() => open(null)}
+        />
       )}
     </section>
+  );
+}
+
+export function Release({
+  article,
+  state,
+  accountId,
+  busy,
+  change,
+  close,
+}: {
+  article: Article;
+  state: State;
+  accountId: string;
+  busy: boolean;
+  change: (body: object) => void;
+  close: () => void;
+}) {
+  const { slug } = article;
+  const [selected, setSelected] = useState<string[]>([]);
+  return (
+    <form
+      id="chibi-release"
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (busy) return;
+        const data = new FormData(e.currentTarget);
+        const due = data.get("due");
+        const labels = selected.map((t) => names[t as Target]).join("、");
+        if (
+          selected.length &&
+          confirm(
+            `${article.meta.title} を ${labels} に${due ? `${String(due).replace("T", " ")}（日本時間）時点の最新保存版で予約` : `保存版 ${article.revision.slice(0, 8)} で公開`}しますか？`,
+          )
+        )
+          change({
+            op: "release",
+            slug,
+            revision: article.revision,
+            targets: selected,
+            due: due ? due + ":00+09:00" : undefined,
+            visibility: data.get("visibility"),
+          });
+      }}
+    >
+      <div className="cd-row">
+        <h3>
+          {article.meta.title}
+          <small>保存版 {article.revision.slice(0, 8)}</small>
+        </h3>
+        <button type="button" disabled={busy} onClick={close}>
+          閉じる
+        </button>
+      </div>
+      <p>未保存の変更は含まれません。予約の場合は、予約時刻の最新保存版が公開されます。</p>
+      <Preview {...article} accountId={accountId} />
+      {targets.map((t) => {
+        const pub = state.publications.find((p) => p.slug === slug && p.target === t);
+        return (
+          <div key={t}>
+            <label>
+              <input
+                type="checkbox"
+                name="targets"
+                value={t}
+                checked={selected.includes(t)}
+                onChange={(e) =>
+                  setSelected(e.target.checked ? [...selected, t] : selected.filter((x) => x !== t))
+                }
+              />{" "}
+              {names[t]} ·{" "}
+              {pub
+                ? `${pub.external}（${pub.revision === article.revision ? "反映済み" : "未反映変更あり"}）`
+                : "未公開"}
+            </label>
+          </div>
+        );
+      })}
+      <label>
+        <input name="visibility" type="checkbox" value="limited" /> Qiita 初回限定共有
+      </label>
+      <div>
+        予約日時（日本時間・空欄なら即時） <input type="datetime-local" name="due" />
+      </div>
+      <button className="cd-primary" type="submit" disabled={busy || !selected.length}>
+        公開・予約を確認
+      </button>
+      <details>
+        <summary>過去30日（UTC・未取得は —）</summary>
+        {days(30)
+          .reverse()
+          .map((d) => (
+            <p key={d}>
+              {d}{" "}
+              {targets
+                .map(
+                  (t) =>
+                    names[t] +
+                    ": " +
+                    (state.metrics.find((m) => m.day === d && m.slug === slug && m.target === t)
+                      ?.views ?? "—"),
+                )
+                .join(" / ")}
+            </p>
+          ))}
+      </details>
+    </form>
   );
 }

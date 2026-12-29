@@ -13,6 +13,7 @@ content:
     path: articles
     subfolders: false
     format: yaml-frontmatter
+    site: { path: '/articles/{basename}' }
     filename:
       template: 'article-{year}{month}{day}.md'
       field: create
@@ -21,11 +22,11 @@ content:
       fields: [title, date, topics]
       search: [title, topics, siteSlug]
     fields:
-      - { name: title, label: タイトル, type: string, required: true }
+      - { name: title, label: タイトル, type: string, required: true, preview: '#chibi-title' }
       - { name: date, label: 日付, type: string }
       - { name: topics, label: タグ, type: string, list: { max: 5 } }
       - { name: emoji, label: 絵文字, type: string }
       - { name: type, label: 記事種別, type: select, options: { values: [tech, idea] } }
       - { name: siteSlug, label: サイトの既存URL識別子, type: string }
       # pin/draft/published は未定義時の false 自動追加を避け、merge で原値を保持。
-      - { name: body, label: 本文, type: code, options: { format: markdown } }
+      - { name: body, label: 本文, type: code, options: { format: markdown }, preview: '#chibi-body' }
