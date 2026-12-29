@@ -15,6 +15,15 @@ test("配信先は記事単位、公開ブランチだけに限定", () => {
   assert.equal(publicationPlan({ ...item, target: "zenn" }).branch, "zenn-published");
   assert.equal(publicationPlan({ ...item, target: "qiita" }).file, "public/test-article-id.md");
   assert.throws(() => publicationPlan({ ...item, target: "drafts" }));
+  for (const target of ["site", "qiita", "zenn"]) {
+    for (const slug of ["", "x".repeat(51), "../file", "BAD"])
+      assert.throws(() => publicationPlan({ ...item, slug, target }));
+    for (const slug of ["a", "sample-2026", "a".repeat(12), "a".repeat(50)]) {
+      const plan = () => publicationPlan({ ...item, slug, target });
+      if (target === "zenn" && slug.length < 12) assert.throws(plan);
+      else assert.doesNotThrow(plan);
+    }
+  }
 });
 
 test("新規・既存とも標準フォームで本文とタグを編集", () => {

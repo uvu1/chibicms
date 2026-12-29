@@ -1,7 +1,14 @@
 import { db, eq, and, lte, sql } from "void/db";
 import { storage } from "void/storage";
 import { jobs, attempts, publications } from "../db/schema";
-import { targets, convert, unpack, type Target } from "../shared/articles";
+import {
+  targets,
+  convert,
+  unpack,
+  validZennSlug,
+  zennSlugMessage,
+  type Target,
+} from "../shared/articles";
 import { check, type Bindings } from "./github";
 import { repository, local } from "./repository";
 import { publicationPlan } from "../delivery/publisher";
@@ -166,6 +173,7 @@ export async function release(env: Bindings, input: any, origin: string) {
       list.every((t) => targets.includes(t)),
     "投稿先を選んでください",
   );
+  check(!list.includes("zenn") || validZennSlug(input.slug), zennSlugMessage);
   const article = await repository(env).read(input.slug);
   check(
     article && article.revision === input.revision,

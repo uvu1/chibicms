@@ -7,6 +7,7 @@ import { businessEnv } from "./settings";
 import { pocketAuth } from "./pocket.server";
 import { repository as drafts } from "../../server/repository";
 import { github } from "../../server/github";
+import { validSlug } from "../../delivery/publisher";
 
 const api = new Hono()
   .get("/api/plugins/chibi/calendar", calendar)
@@ -57,15 +58,25 @@ export default (() => ({
               )
                 return deny;
               // 3.11 checks the parent first, then the actual generated filename.
-              const file = /^articles\/[a-z0-9_-]{12,50}\.md$/.test(target?.path ?? "");
+              const path = target?.path ?? "";
+              const file =
+                path.startsWith("articles/") &&
+                path.endsWith(".md") &&
+                validSlug(path.slice(9, -3));
               if (operation === "entry.update" && (target?.collection !== "articles" || !file))
                 return deny;
-              if (
-                operation === "entry.create" &&
-                (target?.collection !== "articles" ||
-                  (!file && !["", "articles"].includes(target?.path ?? "")))
-              )
-                return deny;
+              if (operation === "entry.create") {
+                if (target?.collection !== "articles") return deny;
+                if (!file && path !== "" && path !== "articles") {
+                  if (!/^articles\/[^/]+$/.test(path)) return deny;
+                  // Pages 3.11 fieldValidationIssues: surface the error in the creation form.
+                  const message =
+                    "ファイル名は半角英小文字・数字・ハイフン・アンダースコアの1〜50文字に .md を付けてください（例: sample-2026.md）。";
+                  throw new Error(
+                    "Content validation failed: " + JSON.stringify([{ path: "filename", message }]),
+                  );
+                }
+              }
               await github(env).assertPrivateDraftBranch();
             }
             return { allowed: true };

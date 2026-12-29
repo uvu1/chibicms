@@ -4,7 +4,8 @@ import { parser } from "@lezer/markdown";
 export const targets = ["site", "zenn", "qiita"] as const;
 export type Target = (typeof targets)[number];
 export const names = { site: "uvu1.me", zenn: "Zenn", qiita: "Qiita" };
-export const validSlug = (s: string) => /^[a-z0-9_-]{12,50}$/.test(s);
+export { validSlug, validZennSlug } from "../delivery/publisher.ts";
+export const zennSlugMessage = "Zenn への公開には拡張子を除いて12〜50文字のファイル名が必要です。";
 export const validImage = (s: string) => /^[a-zA-Z0-9_.-]+\.(png|jpe?g|webp|gif)$/i.test(s);
 export function unpack(source: string) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(source);

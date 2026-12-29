@@ -145,10 +145,14 @@ test("プラグインの実ハンドラ + ローカルD1/R2: 重複・全7組・
       resolveDir: process.cwd(),
       contents: `
     import plugin from './plugins/server.ts'
+    import {fieldValidationIssues} from './node_modules/pagescms/src/shared/field-validation-error.ts'
     export default { async fetch(request,env){
       const services=plugin({},{}).create(env)
       const path=new URL(request.url).pathname.split('/').pop()
-      if(path==='policy') return Response.json(await services.policies[0].authorize(await request.json()))
+      if(path==='policy') {
+        try {return Response.json(await services.policies[0].authorize(await request.json()))}
+        catch(e){return Response.json({issues:fieldValidationIssues(e)},{status:400})}
+      }
       const route=services.routes.find(r=>r.path===path)
       if(route.access!=='manager')throw Error('unexpected admission')
       return route.handle(request,{repository:{owner:'uvu1',repo:'articles',branch:request.headers.get('branch')||'drafts'}})
@@ -246,7 +250,26 @@ test("プラグインの実ハンドラ + ローカルD1/R2: 重複・全7組・
   assert.equal(await authorize("entry.update", "drafts", "articles", file), true);
   assert.equal(await authorize("entry.create", "drafts", "articles", file), true);
   assert.equal(await authorize("entry.update", "drafts", "compose", file), false);
-  assert.equal(await authorize("entry.update", "drafts", "articles", "articles/short.md"), false);
+  for (const op of ["entry.create", "entry.update"]) {
+    assert.equal(await authorize(op, "drafts", "articles", "articles/sample-2026.md"), true);
+    assert.equal(await authorize(op, "drafts", "articles", "articles/../secret.md"), false);
+    assert.equal(await authorize(op, "main", "articles", "articles/sample-2026.md"), false);
+  }
+  for (const name of ["bad name.md", "abc", "日本語.md", "x".repeat(51) + ".md"]) {
+    const response = await call("policy", {
+      operation: "entry.create",
+      target: {
+        repository: { owner: "uvu1", repo: "articles" },
+        branch: "drafts",
+        collection: "articles",
+        path: "articles/" + name,
+      },
+    });
+    assert.equal(response.status, 400);
+    const [issue] = (await response.json()).issues;
+    assert.equal(issue.path, "filename");
+    assert.match(issue.message, /1〜50/);
+  }
   for (const branch of ["main", "zenn-published"]) {
     assert.equal(await authorize("entry.update", branch, "articles", file), false);
     assert.equal(await authorize("media.write", branch, "images", "images/file.png"), false);
@@ -256,6 +279,16 @@ test("プラグインの実ハンドラ + ローカルD1/R2: 重複・全7組・
     assert.equal(r.status, 200);
     return r.json();
   };
+  // Non-calendar entries are saved by Pages, not by the calendar-only change endpoint.
+  const release = { op: "release", slug: "sample-2026", revision: "short" };
+  await db
+    .prepare("INSERT INTO dev_drafts (slug,revision,source,updated) VALUES(?,?,?,?)")
+    .bind(release.slug, release.revision, "---\ntitle: test\n---\ntest", new Date().toISOString())
+    .run();
+  const denied = await call("change", { ...release, targets: ["site", "zenn"] });
+  assert.equal(denied.status, 400);
+  assert.match((await denied.json()).error, /Zenn/);
+  assert.ok((await change({ ...release, targets: ["site", "qiita"] })).id);
   const calendar = await call("calendar?start=2027-01-01&end=2027-02-01");
   const { events } = await calendar.json();
   assert.equal(events.length, 2);

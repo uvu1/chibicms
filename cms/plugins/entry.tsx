@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { endpoint, Release, type State } from "./dashboard";
 import { Markdown } from "./preview";
+import { validSlug } from "../../delivery/publisher";
 
 type Props = {
   owner: string;
@@ -137,7 +138,8 @@ export default function Entry({
   const meta = useMemo(() => ({ title }), [title]);
   if (name !== "articles" || owner !== "uvu1" || repo !== "articles" || branch !== "drafts")
     return null;
-  const slug = /^(?:articles\/)?([a-z0-9_-]{12,50})\.md$/.exec(file)?.[1];
+  const stem = /^(?:articles\/)?([^/]+)\.md$/.exec(file)?.[1];
+  const slug = stem && validSlug(stem) ? stem : undefined;
   const live = !raw && body !== undefined;
   return (
     <>

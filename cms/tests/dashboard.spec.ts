@@ -34,7 +34,7 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
       "import.meta.url": '"https://cms.test/dashboard.js"',
     },
   });
-  const slug = "event-" + "b".repeat(32);
+  const slug = "sample-2026";
   const event = { title: "勉強会", start: "2027-01-01", end: "2027-01-03", allDay: true, slug };
   const articles: { slug: string; meta: { title: string }; body: string; revision: string }[] = [];
   const releases: object[] = [];
@@ -123,6 +123,9 @@ test("articles Overview で月移動・参加記事作成・既存記事再開",
   await expect(page.getByRole("dialog")).not.toContainText("未保存の見出し");
   await expect(page.getByRole("dialog").getByText("媒体別プレビュー")).toHaveCount(0);
   await expect(page.getByRole("dialog").getByRole("article")).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /Zenn/ })).toBeDisabled();
+  await expect(page.getByText(/Zenn への公開には/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Qiita ·/ })).toBeEnabled();
   await page.getByRole("checkbox", { name: /uvu1.me/ }).check();
   page.once("dialog", (d) => d.accept());
   await page.getByText("公開・予約を確認").click();

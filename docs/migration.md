@@ -5,7 +5,7 @@
 ## 原稿と他リポジトリ
 
 - `uvu1/articles` の private 設定を確認。既存の `drafts`、`main`、`zenn-published` をそのまま使う。drafts にだけ `config/articles/.pages.yml` を `.pages.yml` として配置する変更を別 PR でレビュー。ブランチ全体を main にマージしない。GitHub の保護ルールでも Pages の通常編集から公開ブランチへの書き込みを防ぐ。
-- `articles/<slug>.md`（英小文字・数字・`_`・`-` の12〜50文字）を維持。下の一括変換後、新規・既存とも「下書き」の同じフォームで編集する。パス変更・削除は無効。画像は `images/` 直下、英数字と `_.-` のファイル名（png/jpg/jpeg/webp/gif）。ローカル画像の引用は Markdown の `/images/…` とする。`qiita-meta/<slug>.json` は移動しない。
+- `articles/<slug>.md`（英小文字・数字・`_`・`-` の1〜50文字、Zenn へ公開する場合は12文字以上）を維持。下の一括変換後、新規・既存とも「下書き」の同じフォームで編集する。パス変更・削除は無効。画像は `images/` 直下、英数字と `_.-` のファイル名（png/jpg/jpeg/webp/gif）。ローカル画像の引用は Markdown の `/images/…` とする。`qiita-meta/<slug>.json` は移動しない。
 - articles の既定ブランチへ `delivery/chibicms.yml` → `.github/workflows/chibicms.yml`、`delivery/{chibicms-deliver.mjs,publisher.ts}` → `scripts/` を **セットで** 提案。Bun と固定 Qiita CLI が必要。`uvu1/uvu1.me` は Astro の siteSlug と既存通知、gitlink を確認。必要な場合のみ `delivery/site-private-articles.patch` をレビューし `ARTICLES_READ_TOKEN` を設定。Zenn の対象は zenn-published。main や Zenn の履歴に非公開素材を混ぜない。
 
 ## 一括変換

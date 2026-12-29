@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { days, names, targets, type Target } from "../../shared/articles";
+import {
+  days,
+  names,
+  targets,
+  validZennSlug,
+  zennSlugMessage,
+  type Target,
+} from "../../shared/articles";
 import type { CalendarEvent } from "../../shared/calendar";
 import { includesDay, midnight, participantDraft, tokyoDay } from "./tokyo";
 import { collection } from "./project";
@@ -322,12 +329,14 @@ export function Release({
       <p>未保存の変更は含まれません。予約の場合は、予約時刻の最新保存版が公開されます。</p>
       {targets.map((t) => {
         const pub = state.publications.find((p) => p.slug === slug && p.target === t);
+        const blocked = t === "zenn" && !validZennSlug(slug);
         return (
           <div key={t}>
             <label>
               <input
                 type="checkbox"
                 name="targets"
+                disabled={blocked}
                 value={t}
                 checked={selected.includes(t)}
                 onChange={(e) =>
@@ -335,9 +344,11 @@ export function Release({
                 }
               />{" "}
               {names[t]} ·{" "}
-              {pub
-                ? `${pub.external}（${pub.revision === article.revision ? "反映済み" : "未反映変更あり"}）`
-                : "未公開"}
+              {blocked
+                ? zennSlugMessage
+                : pub
+                  ? `${pub.external}（${pub.revision === article.revision ? "反映済み" : "未反映変更あり"}）`
+                  : "未公開"}
             </label>
           </div>
         );

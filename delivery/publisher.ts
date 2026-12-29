@@ -6,9 +6,13 @@ export type Publication = {
   external: string;
   source: string;
 };
+export const validSlug = (s: string) => typeof s === "string" && /^[a-z0-9_-]{1,50}$/.test(s);
+export const validZennSlug = (s: string) => validSlug(s) && s.length >= 12;
+
 export function publicationPlan(input: Publication) {
   if (
-    !/^[a-z0-9_-]{12,50}$/.test(input.slug) ||
+    !validSlug(input.slug) ||
+    (input.target === "zenn" && !validZennSlug(input.slug)) ||
     typeof input.source !== "string" ||
     !input.source ||
     typeof input.external !== "string"
